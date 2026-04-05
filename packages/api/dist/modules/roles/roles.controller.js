@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RolesController = void 0;
 const common_1 = require("@nestjs/common");
+const swagger_1 = require("@nestjs/swagger");
 const allow_roles_decorator_1 = require("../authz/allow-roles.decorator");
 const create_role_dto_1 = require("./dto/create-role.dto");
 const set_role_permissions_dto_1 = require("./dto/set-role-permissions.dto");
@@ -68,5 +69,6 @@ __decorate([
 exports.RolesController = RolesController = __decorate([
     (0, common_1.Controller)('roles'),
     (0, allow_roles_decorator_1.AllowRoles)('admin'),
+    (0, swagger_1.ApiTags)('roles'),
     __metadata("design:paramtypes", [roles_service_1.RolesService])
 ], RolesController);

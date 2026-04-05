@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common'
+import { ApiTags } from '@nestjs/swagger'
 
 import { AllowRoles } from '../authz/allow-roles.decorator'
 import { AllowPermissions } from '../authz/allow-permissions.decorator'
@@ -8,6 +9,7 @@ import { UsersService } from './users.service'
 
 @Controller('users')
 @AllowRoles('admin')
+@ApiTags('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
