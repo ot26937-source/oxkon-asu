@@ -1,6 +1,6 @@
 module.exports = {
   extends: ['next/core-web-vitals', 'plugin:@typescript-eslint/recommended', 'plugin:import/recommended', 'prettier'],
-  ignorePatterns: ['next-env.d.ts', '.next/**', 'node_modules/**'],
+  ignorePatterns: ['next-env.d.ts', '.next/**', 'node_modules/**', 'packages/**/dist/**'],
   rules: {
     'jsx-a11y/alt-text': 'off',
     'react/display-name': 'off',
@@ -99,7 +99,7 @@ module.exports = {
     'import/resolver': {
       node: {},
       typescript: {
-        project: './tsconfig.json'
+        project: ['./tsconfig.json', './packages/api/tsconfig.json']
       }
     }
   },
@@ -109,6 +109,12 @@ module.exports = {
       rules: {
         '@typescript-eslint/explicit-module-boundary-types': 'off',
         '@typescript-eslint/no-var-requires': 'off'
+      }
+    },
+    {
+      files: ['packages/api/**/*.ts'],
+      rules: {
+        '@typescript-eslint/consistent-type-imports': 'off'
       }
     }
   ]
