@@ -49,6 +49,15 @@ let UsersService = class UsersService {
         }
         return user;
     }
+    async findByEmail(email) {
+        return this.usersRepo.findOne({ where: { email }, relations: { roles: { permissions: true } } });
+    }
+    async findOrCreateByEmail(email, displayName) {
+        const existing = await this.findByEmail(email);
+        if (existing)
+            return existing;
+        return this.create({ email, displayName });
+    }
     async setRoles(userId, dto) {
         const user = await this.findById(userId);
         const roles = await this.rolesRepo.find({ where: { code: (0, typeorm_2.In)(dto.roleCodes) } });

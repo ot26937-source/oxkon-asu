@@ -7,9 +7,11 @@ import type { NextAuthOptions } from 'next-auth'
 import type { Adapter } from 'next-auth/adapters'
 
 const prisma = new PrismaClient()
+const nextAuthSecret = process.env.NEXTAUTH_SECRET ?? (process.env.NODE_ENV === 'development' ? 'devsecret' : undefined)
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as Adapter,
+  secret: nextAuthSecret,
 
   // ** Configure one or more authentication providers
   // ** Please refer to https://next-auth.js.org/configuration/options#providers for more `providers` options

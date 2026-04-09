@@ -119,6 +119,7 @@ const AccountDetails = () => {
           <Grid container spacing={6}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-first-name'
                 fullWidth
                 label='First Name'
                 value={formData.firstName}
@@ -128,6 +129,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-last-name'
                 fullWidth
                 label='Last Name'
                 value={formData.lastName}
@@ -137,6 +139,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-email'
                 fullWidth
                 label='Email'
                 value={formData.email}
@@ -146,6 +149,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-organization'
                 fullWidth
                 label='Organization'
                 value={formData.organization}
@@ -155,6 +159,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-phone-number'
                 fullWidth
                 label='Phone Number'
                 value={formData.phoneNumber}
@@ -164,6 +169,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-address'
                 fullWidth
                 label='Address'
                 value={formData.address}
@@ -173,6 +179,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-state'
                 fullWidth
                 label='State'
                 value={formData.state}
@@ -182,6 +189,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-zip-code'
                 fullWidth
                 type='number'
                 label='Zip Code'
@@ -192,6 +200,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-country'
                 select
                 fullWidth
                 label='Country'
@@ -206,6 +215,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-language'
                 select
                 fullWidth
                 label='Language'
@@ -240,6 +250,7 @@ const AccountDetails = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CustomTextField
+                  id='account-details-timezone'
                 select
                 fullWidth
                 label='TimeZone'

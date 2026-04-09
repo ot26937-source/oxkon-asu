@@ -6,6 +6,8 @@ import { PermissionEntity } from './modules/permissions/permission.entity'
 import { PermissionsModule } from './modules/permissions/permissions.module'
 import { RoleEntity } from './modules/roles/role.entity'
 import { RolesModule } from './modules/roles/roles.module'
+import { SessionEntity } from './modules/sessions/session.entity'
+import { SessionsModule } from './modules/sessions/sessions.module'
 import { UserEntity } from './modules/users/user.entity'
 import { MockAuthMiddleware } from './modules/users/mock-auth.middleware'
 import { UsersModule } from './modules/users/users.module'
@@ -16,13 +18,14 @@ import { UsersModule } from './modules/users/users.module'
       type: 'sqljs',
       location: process.env.DB_PATH ?? 'api',
       autoSave: true,
-      entities: [UserEntity, RoleEntity, PermissionEntity],
+      entities: [UserEntity, RoleEntity, PermissionEntity, SessionEntity],
       synchronize: true
     }),
     AuthzModule,
     UsersModule,
     RolesModule,
-    PermissionsModule
+    PermissionsModule,
+    SessionsModule
   ],
   providers: [MockAuthMiddleware]
 })

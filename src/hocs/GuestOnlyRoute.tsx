@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 // Third-party Imports
 import { getServerSession } from 'next-auth'
 
+import { authOptions } from '@/libs/auth'
+
 // Type Imports
 import type { ChildrenType } from '@core/types'
 import type { Locale } from '@configs/i18n'
@@ -15,7 +17,7 @@ import themeConfig from '@configs/themeConfig'
 import { getLocalizedUrl } from '@/utils/i18n'
 
 const GuestOnlyRoute = async ({ children, lang }: ChildrenType & { lang: Locale }) => {
-  const session = await getServerSession()
+  const session = await getServerSession(authOptions).catch(() => null)
 
   if (session) {
     redirect(getLocalizedUrl(themeConfig.homePageUrl, lang))

@@ -14,6 +14,8 @@ const permission_entity_1 = require("./modules/permissions/permission.entity");
 const permissions_module_1 = require("./modules/permissions/permissions.module");
 const role_entity_1 = require("./modules/roles/role.entity");
 const roles_module_1 = require("./modules/roles/roles.module");
+const session_entity_1 = require("./modules/sessions/session.entity");
+const sessions_module_1 = require("./modules/sessions/sessions.module");
 const user_entity_1 = require("./modules/users/user.entity");
 const mock_auth_middleware_1 = require("./modules/users/mock-auth.middleware");
 const users_module_1 = require("./modules/users/users.module");
@@ -30,13 +32,14 @@ exports.AppModule = AppModule = __decorate([
                 type: 'sqljs',
                 location: process.env.DB_PATH ?? 'api',
                 autoSave: true,
-                entities: [user_entity_1.UserEntity, role_entity_1.RoleEntity, permission_entity_1.PermissionEntity],
+                entities: [user_entity_1.UserEntity, role_entity_1.RoleEntity, permission_entity_1.PermissionEntity, session_entity_1.SessionEntity],
                 synchronize: true
             }),
             authz_module_1.AuthzModule,
             users_module_1.UsersModule,
             roles_module_1.RolesModule,
-            permissions_module_1.PermissionsModule
+            permissions_module_1.PermissionsModule,
+            sessions_module_1.SessionsModule
         ],
         providers: [mock_auth_middleware_1.MockAuthMiddleware]
     })
