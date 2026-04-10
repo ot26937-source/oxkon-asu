@@ -6,14 +6,14 @@
 .pnp.js
 
 # testing
-/coverage
+/**/coverage
 
 # next.js
-/.next/
-/out/
+/**/.next/
+/**/out/
 
 # production
-/build
+/**/build
 /**/dist
 
 # misc
@@ -27,16 +27,16 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # local env files
-.env*.local
-.env
+/**/.env*.local
+/**/ .env
 
 # vercel
 .vercel
 
 # typescript
-*.tsbuildinfo
-next-env.d.ts
+/**/*.tsbuildinfo
+/**/next-env.d.ts
 
 # icon generated file
-src/assets/iconify-icons/generated-icons.js
-src/assets/iconify-icons/generated-icons.css
+/**/src/**/assets/iconify-icons/generated-icons.js
+/**/src/**/assets/iconify-icons/generated-icons.css

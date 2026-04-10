@@ -60,7 +60,6 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "packages/api/**"
+    "node_modules"
   ]
 }

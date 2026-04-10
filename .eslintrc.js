@@ -90,6 +90,9 @@ module.exports = {
     ]
   },
   settings: {
+    next: {
+      rootDir: ['packages/web/']
+    },
     react: {
       version: 'detect'
     },
@@ -99,7 +102,7 @@ module.exports = {
     'import/resolver': {
       node: {},
       typescript: {
-        project: ['./tsconfig.json', './packages/api/tsconfig.json']
+        project: ['./packages/web/tsconfig.json', './packages/api/tsconfig.json']
       }
     }
   },
