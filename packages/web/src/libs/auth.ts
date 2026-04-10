@@ -3,8 +3,10 @@ import CredentialProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { PrismaClient } from '@prisma/client'
-import type { NextAuthOptions } from 'next-auth'
+import type { NextAuthOptions, User } from 'next-auth'
 import type { Adapter } from 'next-auth/adapters'
+
+import { loginWithCredentials } from '@/services/auth'
 
 const prisma = new PrismaClient()
 const nextAuthSecret = process.env.NEXTAUTH_SECRET ?? (process.env.NODE_ENV === 'development' ? 'devsecret' : undefined)
@@ -38,18 +40,7 @@ export const authOptions: NextAuthOptions = {
 
         try {
           // ** Login API Call to match the user credentials and receive user data in response along with his role
-
-          const backendUrl = process.env.BACKEND_API_URL ?? process.env.API_URL ?? 'http://localhost:4000'
-
-          const res = await fetch(`${backendUrl}/login`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ email, password })
-          })
-
-          const data = await res.json()
+          const { res, data } = await loginWithCredentials(email, password)
 
           if (res.status === 401) {
             throw new Error(JSON.stringify(data))
@@ -61,7 +52,7 @@ export const authOptions: NextAuthOptions = {
              * user data below. Below return statement will set the user object in the token and the same is set in
              * the session which will be accessible all over the app.
              */
-            return data
+            return data as User
           }
 
           return null

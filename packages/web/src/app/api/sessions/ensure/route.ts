@@ -4,14 +4,13 @@ import { cookies, headers } from 'next/headers'
 import { getServerSession } from 'next-auth'
 
 import { authOptions } from '@/libs/auth'
+import { ensureSession } from '@/services/sessions'
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions)
   const body = (await req.json().catch(() => ({}))) as { deviceName?: string | null; deviceId?: string | null }
   const deviceName = body?.deviceName ?? null
   const email = session?.user?.email || null
-
-  const backendUrl = process.env.BACKEND_API_URL ?? 'http://localhost:4000'
   const c = await cookies()
   const existingDeviceId = c.get('bk_device_id')?.value
   const deviceId = existingDeviceId ?? body?.deviceId ?? crypto.randomUUID()
@@ -24,19 +23,13 @@ export async function POST(req: Request) {
   const h = await headers()
   const ua = h.get('user-agent') ?? ''
 
-  const res = await fetch(`${backendUrl}/sessions/ensure`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'user-agent': ua },
-    body: JSON.stringify({ email, deviceName, deviceId })
-  })
-
-  const data = await res.json()
+  const { res, data } = await ensureSession({ email, deviceName, deviceId, userAgent: ua })
 
   if (!res.ok) {
     return NextResponse.json(data, { status: res.status })
   }
 
-  const sessionId: string | undefined = data?.id
+  const sessionId: string | undefined = (data as { id?: string } | null)?.id
   const response = NextResponse.json({ id: sessionId })
   const sessionCookieMaxAgeSeconds = 30 * 24 * 60 * 60
 
