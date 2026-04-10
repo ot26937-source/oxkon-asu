@@ -42,7 +42,8 @@ export class SessionsController {
   async ensure(
     @Req() req: Request,
     @Headers('x-user-id') xUserId?: string | null,
-    @Body() body?: { userId?: string; email?: string; displayName?: string | null; deviceName?: string | null }
+    @Body()
+    body?: { userId?: string; email?: string; displayName?: string | null; deviceName?: string | null; deviceId?: string | null }
   ) {
     const userAgent = req.headers['user-agent'] ?? null
 
@@ -72,11 +73,27 @@ export class SessionsController {
     }
 
     const deviceName = body?.deviceName ?? null
+    const deviceId = body?.deviceId ?? null
+
+    if (deviceId) {
+      const existing = await this.sessionsService.findActiveByDevice(userId, deviceId)
+
+      if (existing) {
+        await this.sessionsService.touch(existing.id, {
+          userAgent: typeof userAgent === 'string' ? userAgent : null,
+          ip,
+          deviceName
+        })
+
+        return { id: existing.id }
+      }
+    }
 
     const session = await this.sessionsService.create(userId, {
       userAgent: typeof userAgent === 'string' ? userAgent : null,
       ip,
-      deviceName
+      deviceName,
+      deviceId
     })
 
     return { id: session.id }

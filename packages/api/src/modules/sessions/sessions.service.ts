@@ -8,12 +8,16 @@ import { SessionEntity } from './session.entity'
 export class SessionsService {
   constructor(@InjectRepository(SessionEntity) private readonly sessionsRepo: Repository<SessionEntity>) {}
 
-  async create(userId: string, meta?: { userAgent?: string | null; ip?: string | null; deviceName?: string | null }) {
+  async create(
+    userId: string,
+    meta?: { userAgent?: string | null; ip?: string | null; deviceName?: string | null; deviceId?: string | null }
+  ) {
     const session = this.sessionsRepo.create({
       userId,
       userAgent: meta?.userAgent ?? null,
       ip: meta?.ip ?? null,
       deviceName: meta?.deviceName ?? null,
+      deviceId: meta?.deviceId ?? null,
       revokedAt: null
     })
 
@@ -32,6 +36,14 @@ export class SessionsService {
     session.deviceName = meta?.deviceName ?? session.deviceName
 
     return this.sessionsRepo.save(session)
+  }
+
+  async findActiveByDevice(userId: string, deviceId: string) {
+    const sessions = await this.sessionsRepo.find({ where: { userId, deviceId }, order: { createdAt: 'DESC' } })
+
+    const active = sessions.find(s => !s.revokedAt) ?? null
+
+    return active
   }
 
   async findByIdActive(sessionId: string) {

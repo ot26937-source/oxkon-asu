@@ -13,6 +13,7 @@ import { UserEntity } from '../users/user.entity'
 
 @Entity({ name: 'sessions' })
 @Index('idx_sessions_userId', ['userId'])
+@Index('idx_sessions_user_deviceId', ['userId', 'deviceId'])
 export class SessionEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string
@@ -41,4 +42,7 @@ export class SessionEntity {
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   deviceName!: string | null
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  deviceId!: string | null
 }
