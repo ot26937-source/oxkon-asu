@@ -7,14 +7,14 @@ import { authOptions } from '@/libs/auth'
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions)
-  const body = (await req.json().catch(() => ({}))) as { deviceName?: string | null }
+  const body = (await req.json().catch(() => ({}))) as { deviceName?: string | null; deviceId?: string | null }
   const deviceName = body?.deviceName ?? null
   const email = session?.user?.email || null
 
   const backendUrl = process.env.BACKEND_API_URL ?? 'http://localhost:4000'
   const c = await cookies()
   const existingDeviceId = c.get('bk_device_id')?.value
-  const deviceId = existingDeviceId ?? crypto.randomUUID()
+  const deviceId = existingDeviceId ?? body?.deviceId ?? crypto.randomUUID()
   const deviceCookieMaxAgeSeconds = 365 * 24 * 60 * 60
 
   if (!email) {
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
 
   if (!existingDeviceId) {
     response.cookies.set('bk_device_id', deviceId, {
-      httpOnly: true,
+      httpOnly: false,
       sameSite: 'lax',
       path: '/',
       maxAge: deviceCookieMaxAgeSeconds

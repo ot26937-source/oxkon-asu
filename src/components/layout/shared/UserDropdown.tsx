@@ -61,12 +61,30 @@ const UserDropdown = () => {
   }
 
   useEffect(() => {
+    if (!session?.user?.email) {
+      return
+    }
+
+    const cookieName = 'bk_device_id'
+
+    const existing = document.cookie
+      .split('; ')
+      .find(part => part.startsWith(`${cookieName}=`))
+      ?.split('=')[1]
+
+    const deviceId = existing ? decodeURIComponent(existing) : crypto.randomUUID()
+    const deviceCookieMaxAgeSeconds = 365 * 24 * 60 * 60
+
+    if (!existing) {
+      document.cookie = `${cookieName}=${encodeURIComponent(deviceId)}; Path=/; Max-Age=${deviceCookieMaxAgeSeconds}; SameSite=Lax`
+    }
+
     fetch('/api/sessions/ensure', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({})
+      body: JSON.stringify({ deviceId })
     }).catch(() => {})
-  }, [])
+  }, [session?.user?.email])
 
   const handleDropdownClose = (event?: MouseEvent<HTMLLIElement> | (MouseEvent | TouchEvent), url?: string) => {
     if (url) {

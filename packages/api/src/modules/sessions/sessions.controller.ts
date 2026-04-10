@@ -21,7 +21,7 @@ export class SessionsController {
       return []
     }
 
-    return this.sessionsService.listByUser(userId)
+    return this.sessionsService.listActiveByUser(userId)
   }
 
   @Delete(':id')
@@ -43,7 +43,13 @@ export class SessionsController {
     @Req() req: Request,
     @Headers('x-user-id') xUserId?: string | null,
     @Body()
-    body?: { userId?: string; email?: string; displayName?: string | null; deviceName?: string | null; deviceId?: string | null }
+    body?: {
+      userId?: string
+      email?: string
+      displayName?: string | null
+      deviceName?: string | null
+      deviceId?: string | null
+    }
   ) {
     const userAgent = req.headers['user-agent'] ?? null
 
@@ -54,7 +60,7 @@ export class SessionsController {
     let userId = body?.userId || xUserId || undefined
 
     if (!userId && body?.email) {
-      const found = (await this.usersService.list()).find(u => u.email === body.email)
+      const found = await this.usersService.findByEmail(body.email)
 
       if (found) {
         userId = found.id
@@ -85,6 +91,8 @@ export class SessionsController {
           deviceName
         })
 
+        await this.sessionsService.ensureSingleActiveForDevice(userId, deviceId, existing.id)
+
         return { id: existing.id }
       }
     }
@@ -95,6 +103,10 @@ export class SessionsController {
       deviceName,
       deviceId
     })
+
+    if (deviceId) {
+      await this.sessionsService.ensureSingleActiveForDevice(userId, deviceId, session.id)
+    }
 
     return { id: session.id }
   }

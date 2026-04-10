@@ -12,7 +12,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UsersController = void 0;
+exports.UsersController = exports.AuthController = void 0;
 const common_1 = require("@nestjs/common");
 const swagger_1 = require("@nestjs/swagger");
 const allow_roles_decorator_1 = require("../authz/allow-roles.decorator");
@@ -20,6 +20,43 @@ const allow_permissions_decorator_1 = require("../authz/allow-permissions.decora
 const create_user_dto_1 = require("./dto/create-user.dto");
 const set_user_roles_dto_1 = require("./dto/set-user-roles.dto");
 const users_service_1 = require("./users.service");
+let AuthController = class AuthController {
+    usersService;
+    constructor(usersService) {
+        this.usersService = usersService;
+    }
+    async login(body) {
+        const email = typeof body?.email === 'string' ? body.email : null;
+        const password = typeof body?.password === 'string' ? body.password : null;
+        if (!email || !password) {
+            throw new common_1.BadRequestException('Missing email or password');
+        }
+        const user = await this.usersService.verifyPassword(email, password);
+        if (!user) {
+            throw new common_1.UnauthorizedException('Email or password is invalid');
+        }
+        return {
+            id: user.id,
+            name: user.displayName ?? user.email,
+            email: user.email,
+            image: null
+        };
+    }
+};
+exports.AuthController = AuthController;
+__decorate([
+    (0, common_1.Post)('login'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "login", null);
+exports.AuthController = AuthController = __decorate([
+    (0, common_1.Controller)(),
+    (0, swagger_1.ApiTags)('auth'),
+    __metadata("design:paramtypes", [users_service_1.UsersService])
+], AuthController);
 let UsersController = class UsersController {
     usersService;
     constructor(usersService) {

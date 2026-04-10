@@ -16,6 +16,7 @@ let UserEntity = class UserEntity {
     id;
     email;
     displayName;
+    passwordHash;
     roles;
 };
 exports.UserEntity = UserEntity;
@@ -31,6 +32,10 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'varchar', length: 120, nullable: true }),
     __metadata("design:type", Object)
 ], UserEntity.prototype, "displayName", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'varchar', length: 255, nullable: true, select: false }),
+    __metadata("design:type", Object)
+], UserEntity.prototype, "passwordHash", void 0);
 __decorate([
     (0, typeorm_1.ManyToMany)(() => role_entity_1.RoleEntity, (role) => role.users, { cascade: false }),
     (0, typeorm_1.JoinTable)({

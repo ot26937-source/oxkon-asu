@@ -14,6 +14,9 @@ export class UserEntity {
   @Column({ type: 'varchar', length: 120, nullable: true })
   displayName!: string | null
 
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  passwordHash!: string | null
+
   @ManyToMany(() => RoleEntity, (role: RoleEntity) => role.users, { cascade: false })
   @JoinTable({
     name: 'user_roles',

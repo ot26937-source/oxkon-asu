@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
+import { IsNull, Not } from 'typeorm'
 import type { Repository } from 'typeorm'
 
 import { SessionEntity } from './session.entity'
@@ -58,6 +59,20 @@ export class SessionsService {
 
   listByUser(userId: string) {
     return this.sessionsRepo.find({ where: { userId }, order: { createdAt: 'DESC' } })
+  }
+
+  listActiveByUser(userId: string) {
+    return this.sessionsRepo.find({
+      where: { userId, revokedAt: IsNull() },
+      order: { createdAt: 'DESC' }
+    })
+  }
+
+  async ensureSingleActiveForDevice(userId: string, deviceId: string, keepSessionId: string) {
+    await this.sessionsRepo.update(
+      { userId, deviceId, revokedAt: IsNull(), id: Not(keepSessionId) },
+      { revokedAt: new Date() }
+    )
   }
 
   async revoke(sessionId: string, actorUserId: string) {

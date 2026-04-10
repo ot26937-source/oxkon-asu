@@ -13,6 +13,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UsersService = void 0;
+const crypto_1 = require("crypto");
 const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
@@ -24,6 +25,9 @@ let UsersService = class UsersService {
     constructor(usersRepo, rolesRepo) {
         this.usersRepo = usersRepo;
         this.rolesRepo = rolesRepo;
+    }
+    async onModuleInit() {
+        await this.ensureAdminUser();
     }
     async create(dto) {
         const existing = await this.usersRepo.findOne({ where: { email: dto.email } });
@@ -51,6 +55,26 @@ let UsersService = class UsersService {
     }
     async findByEmail(email) {
         return this.usersRepo.findOne({ where: { email }, relations: { roles: { permissions: true } } });
+    }
+    async findByEmailForLogin(email) {
+        return this.usersRepo
+            .createQueryBuilder('user')
+            .addSelect('user.passwordHash')
+            .leftJoinAndSelect('user.roles', 'role')
+            .leftJoinAndSelect('role.permissions', 'permission')
+            .where('user.email = :email', { email })
+            .getOne();
+    }
+    async verifyPassword(email, password) {
+        const user = await this.findByEmailForLogin(email);
+        if (!user || !user.passwordHash) {
+            return null;
+        }
+        const ok = this.verifyPasswordHash(password, user.passwordHash);
+        if (!ok) {
+            return null;
+        }
+        return user;
     }
     async findOrCreateByEmail(email, displayName) {
         const existing = await this.findByEmail(email);
@@ -81,6 +105,37 @@ let UsersService = class UsersService {
             role.permissions?.forEach((permission) => codes.add(permission.code));
         });
         return [...codes];
+    }
+    hashPassword(password) {
+        const salt = (0, crypto_1.randomBytes)(16);
+        const key = (0, crypto_1.scryptSync)(password, salt, 32);
+        return `${salt.toString('base64')}.${key.toString('base64')}`;
+    }
+    verifyPasswordHash(password, passwordHash) {
+        const [saltB64, keyB64] = passwordHash.split('.', 2);
+        if (!saltB64 || !keyB64) {
+            return false;
+        }
+        const salt = Buffer.from(saltB64, 'base64');
+        const expected = Buffer.from(keyB64, 'base64');
+        const actual = (0, crypto_1.scryptSync)(password, salt, expected.length);
+        return expected.length === actual.length && (0, crypto_1.timingSafeEqual)(expected, actual);
+    }
+    async ensureAdminUser() {
+        const email = 'admin@vuexy.com';
+        const displayName = 'Admin';
+        const password = 'admin';
+        const existing = await this.findByEmailForLogin(email);
+        if (existing) {
+            if (!existing.passwordHash) {
+                existing.passwordHash = this.hashPassword(password);
+                await this.usersRepo.save(existing);
+            }
+            return;
+        }
+        const created = await this.create({ email, displayName });
+        created.passwordHash = this.hashPassword(password);
+        await this.usersRepo.save(created);
     }
 };
 exports.UsersService = UsersService;
