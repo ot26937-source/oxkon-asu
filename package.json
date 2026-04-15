@@ -18,7 +18,8 @@
     "postinstall": "prisma generate && npm run build:icons",
     "removeI18n": "tsx packages/web/src/remove-translation-scripts/index.ts",
     "clean": "rm -rf packages/web/.next .next",
-    "clear": "rm -rf node_modules packages/web/.next .next"
+    "clear": "rm -rf node_modules packages/web/.next .next",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@auth/prisma-adapter": "2.11.1",
@@ -121,7 +122,8 @@
     "tailwindcss": "4.1.17",
     "tailwindcss-logical": "4.1.0",
     "tsx": "4.20.6",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@playwright/test": "1.55.0"
   },
   "resolutions": {
     "rimraf": "5.0.7",
@@ -141,6 +143,6 @@
     }
   },
   "prisma": {
-    "schema": "./src/prisma/schema.prisma"
+    "schema": "./packages/web/src/prisma/schema.prisma"
   }
 }

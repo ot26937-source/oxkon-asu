@@ -142,7 +142,13 @@ const Login = ({ mode }: { mode: SystemMode }) => {
       router.replace(getLocalizedUrl(redirectURL, locale as Locale))
     } else {
       if (res?.error) {
-        const error = JSON.parse(res.error)
+        let error: ErrorType
+
+        try {
+          error = JSON.parse(res.error) as ErrorType
+        } catch {
+          error = { message: [res.error] }
+        }
 
         setErrorState(error)
       }
