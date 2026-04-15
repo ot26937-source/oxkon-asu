@@ -13,6 +13,7 @@ async function bootstrap() {
         transform: true,
         forbidUnknownValues: true
     }));
+    app.setGlobalPrefix('api/v1');
     const port = Number(process.env.PORT ?? 4000);
     // const host = process.env.HOST ?? '0.0.0.0'
     const config = new swagger_1.DocumentBuilder()
@@ -23,9 +24,9 @@ async function bootstrap() {
         .addApiKey({ type: 'apiKey', name: 'x-user-permissions', in: 'header' }, 'x-user-permissions')
         .build();
     const document = swagger_1.SwaggerModule.createDocument(app, config);
-    swagger_1.SwaggerModule.setup('docs', app, document);
+    swagger_1.SwaggerModule.setup('api/v1/docs', app, document);
     await app.listen(port);
     logger.log(`API listening on ${await app.getUrl()}`);
-    logger.log(`Swagger docs on ${await app.getUrl()}/docs`);
+    logger.log(`Swagger docs on ${await app.getUrl()}/api/v1/docs`);
 }
 bootstrap();

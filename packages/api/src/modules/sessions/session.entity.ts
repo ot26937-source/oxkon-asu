@@ -25,13 +25,13 @@ export class SessionEntity {
   @JoinColumn({ name: 'userId', referencedColumnName: 'id' })
   user!: UserEntity
 
-  @CreateDateColumn({ type: 'datetime' })
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date
 
-  @UpdateDateColumn({ type: 'datetime' })
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt!: Date
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: 'timestamptz', nullable: true })
   revokedAt!: Date | null
 
   @Column({ type: 'varchar', length: 255, nullable: true })

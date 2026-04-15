@@ -18,6 +18,8 @@ async function bootstrap() {
     })
   )
 
+  app.setGlobalPrefix('api/v1')
+
   const port = Number(process.env.PORT ?? 4000)
 
   // const host = process.env.HOST ?? '0.0.0.0'
@@ -32,12 +34,12 @@ async function bootstrap() {
 
   const document = SwaggerModule.createDocument(app, config)
 
-  SwaggerModule.setup('docs', app, document)
+  SwaggerModule.setup('api/v1/docs', app, document)
 
   await app.listen(port)
 
   logger.log(`API listening on ${await app.getUrl()}`)
-  logger.log(`Swagger docs on ${await app.getUrl()}/docs`)
+  logger.log(`Swagger docs on ${await app.getUrl()}/api/v1/docs`)
 }
 
 bootstrap()

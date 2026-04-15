@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'npm run api:dev',
-      url: 'http://localhost:4000/docs',
+      url: 'http://localhost:4000/api/v1/docs',
       reuseExistingServer: true,
       timeout: 120_000
     },
@@ -31,4 +31,3 @@ export default defineConfig({
     }
   ]
 })
-
