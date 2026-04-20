@@ -1,0 +1,84 @@
+{
+    "mcpServers": {
+        "file-system": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "@modelcontextprotocol/server-filesystem",
+                "."
+            ],
+            "description": "MCP сервер для доступа к файловой системе проекта"
+        },
+        "git": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "@modelcontextprotocol/server-git"
+            ],
+            "description": "MCP сервер для работы с Git-репозиторием"
+        },
+        "typescript-indexer": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "typescript-mcp-server"
+            ],
+            "description": "MCP сервер для индексации TypeScript кода"
+        }
+    },
+    "indexing": {
+        "enabled": true,
+        "watch": true,
+        "excludes": [
+            "node_modules",
+            "dist",
+            ".git",
+            ".vscode",
+            "test-results",
+            "coverage",
+            "*.lock",
+            "pnpm-lock.yaml"
+        ],
+        "includes": [
+            "packages/**/*.{ts,tsx,js,jsx}",
+            "src/**/*.{ts,tsx,js,jsx}",
+            "*.json",
+            "*.md"
+        ],
+        "lsp": {
+            "enabled": true,
+            "servers": {
+                "typescript": {
+                    "command": "typescript-language-server",
+                    "args": [
+                        "--stdio"
+                    ],
+                    "filePatterns": [
+                        "*.ts",
+                        "*.tsx",
+                        "*.js",
+                        "*.jsx"
+                    ]
+                },
+                "rust": {
+                    "command": "rust-analyzer",
+                    "args": [
+                        "lsp"
+                    ],
+                    "filePatterns": [
+                        "*.rs"
+                    ]
+                }
+            }
+        },
+        "tree-sitter": {
+            "enabled": true,
+            "parsers": {
+                "typescript": "tree-sitter-typescript",
+                "javascript": "tree-sitter-javascript",
+                "rust": "tree-sitter-rust",
+                "python": "tree-sitter-python"
+            }
+        }
+    }
+}

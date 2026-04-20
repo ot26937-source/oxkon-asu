@@ -1,0 +1,63 @@
+{
+    "mode": "code",
+    "indexing": {
+        "enabled": true,
+        "watch": true,
+        "lsp": {
+            "enabled": true,
+            "server": "typescript-language-server",
+            "args": [
+                "--stdio"
+            ]
+        },
+        "tree-sitter": {
+            "enabled": true,
+            "config": ".roo/tree-sitter.json"
+        },
+        "mcp": {
+            "enabled": true,
+            "config": ".roo/mcp.json"
+        },
+        "excludes": [
+            "node_modules",
+            "dist",
+            ".git",
+            ".vscode",
+            "test-results",
+            "coverage",
+            "*.lock",
+            "pnpm-lock.yaml",
+            "prisma/dev.db"
+        ],
+        "includes": [
+            "packages/**/*.{ts,tsx,js,jsx}",
+            "src/**/*.{ts,tsx,js,jsx}",
+            "*.json",
+            "*.md"
+        ]
+    },
+    "mcpServers": {
+        "file-system": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "@modelcontextprotocol/server-filesystem",
+                "."
+            ]
+        },
+        "git": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "@modelcontextprotocol/server-git"
+            ]
+        },
+        "typescript-indexer": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "typescript-mcp-server"
+            ]
+        }
+    }
+}

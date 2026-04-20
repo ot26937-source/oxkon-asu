@@ -1,0 +1,60 @@
+{
+    "parsers": {
+        "typescript": {
+            "parser": "tree-sitter-typescript",
+            "filePatterns": [
+                "*.ts",
+                "*.tsx"
+            ],
+            "scopes": [
+                "source.ts",
+                "source.tsx"
+            ]
+        },
+        "javascript": {
+            "parser": "tree-sitter-javascript",
+            "filePatterns": [
+                "*.js",
+                "*.jsx"
+            ],
+            "scopes": [
+                "source.js",
+                "source.jsx"
+            ]
+        },
+        "rust": {
+            "parser": "tree-sitter-rust",
+            "filePatterns": [
+                "*.rs"
+            ],
+            "scopes": [
+                "source.rust"
+            ]
+        },
+        "python": {
+            "parser": "tree-sitter-python",
+            "filePatterns": [
+                "*.py"
+            ],
+            "scopes": [
+                "source.python"
+            ]
+        }
+    },
+    "indexing": {
+        "enabled": true,
+        "watch": true,
+        "excludes": [
+            "node_modules",
+            "dist",
+            ".git",
+            ".vscode",
+            "test-results",
+            "coverage"
+        ],
+        "includes": [
+            "packages/**/*.{ts,tsx,js,jsx,rs,py}",
+            "src/**/*.{ts,tsx,js,jsx,rs,py}"
+        ]
+    }
+}
