@@ -7,9 +7,15 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
+const node_path_1 = require("node:path");
 const common_1 = require("@nestjs/common");
+const config_1 = require("@nestjs/config");
 const typeorm_1 = require("@nestjs/typeorm");
+const database_config_1 = require("./config/database.config");
+const env_validation_1 = require("./config/env.validation");
 const building_passport_module_1 = require("./modules/building-passport/building-passport.module");
+const ingest_module_1 = require("./modules/ingest/ingest.module");
+const media_module_1 = require("./modules/media/media.module");
 const authz_module_1 = require("./modules/authz/authz.module");
 const permissions_module_1 = require("./modules/permissions/permissions.module");
 const roles_module_1 = require("./modules/roles/roles.module");
@@ -25,24 +31,25 @@ exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            typeorm_1.TypeOrmModule.forRoot({
-                type: 'postgres',
-                host: process.env.DB_HOST ?? '127.0.0.1',
-                port: Number(process.env.DB_PORT ?? 5432),
-                username: process.env.DB_USER ?? 'postgres',
-                password: process.env.DB_PASSWORD ?? 'postgres',
-                database: process.env.DB_NAME ?? 'vuexy_api',
-                ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
-                autoLoadEntities: true,
-                synchronize: process.env.DB_SYNCHRONIZE !== 'false',
-                logging: process.env.DB_LOGGING === 'true'
+            config_1.ConfigModule.forRoot({
+                isGlobal: true,
+                cache: true,
+                envFilePath: [(0, node_path_1.join)(__dirname, '../../../.env'), '.env'],
+                load: [database_config_1.databaseConfig],
+                validate: env_validation_1.validateEnv
+            }),
+            typeorm_1.TypeOrmModule.forRootAsync({
+                inject: [config_1.ConfigService],
+                useFactory: (config) => config.getOrThrow('database')
             }),
             authz_module_1.AuthzModule,
             users_module_1.UsersModule,
             roles_module_1.RolesModule,
             permissions_module_1.PermissionsModule,
             sessions_module_1.SessionsModule,
-            building_passport_module_1.BuildingPassportModule
+            building_passport_module_1.BuildingPassportModule,
+            media_module_1.MediaModule,
+            ingest_module_1.IngestModule
         ],
         providers: [mock_auth_middleware_1.MockAuthMiddleware]
     })

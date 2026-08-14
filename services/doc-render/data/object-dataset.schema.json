@@ -1,0 +1,811 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oxkon.local/schemas/object-dataset.schema.json",
+  "title": "Датасет объекта (ТЗК)",
+  "description": "Канонический словарь данных объекта обследования по спецификации ТЗК §2–3. Описывает объект, а не документ: для нового вида документа пишется только маппер и шаблон.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "doc",
+    "contractor",
+    "customer",
+    "object",
+    "survey",
+    "climate",
+    "building",
+    "materials",
+    "constructions",
+    "photos",
+    "overall"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Версия схемы датасета (semver)."
+    },
+    "doc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["object_code", "stage", "city", "year", "approval_date"],
+      "properties": {
+        "object_code": {
+          "$ref": "#/$defs/text",
+          "description": "Базовый шифр объекта, например «1-03018»."
+        },
+        "cipher": {
+          "$ref": "#/$defs/text",
+          "description": "Вычисляется как {object_code}-ТЗК; в датасете — только явное переопределение."
+        },
+        "cipher_sp": {
+          "$ref": "#/$defs/text",
+          "description": "Вычисляется как {object_code}-ТЗК-СП (штамп листа Прил. А)."
+        },
+        "cipher_igi": { "$ref": "#/$defs/text" },
+        "stage": { "type": "string", "enum": ["П", "ТО"] },
+        "city": { "$ref": "#/$defs/text" },
+        "year": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+        "approval_date": { "$ref": "#/$defs/date" }
+      }
+    },
+    "contractor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name_full", "director"],
+      "properties": {
+        "name_full": { "$ref": "#/$defs/text" },
+        "address": { "type": "string" },
+        "ogrn": { "type": "string" },
+        "inn": { "type": "string" },
+        "kpp": { "type": "string" },
+        "sro_cert": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["number"],
+          "properties": {
+            "number": { "$ref": "#/$defs/text" },
+            "date": { "$ref": "#/$defs/date" }
+          }
+        },
+        "director": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["position", "fio"],
+          "properties": {
+            "position": { "$ref": "#/$defs/text" },
+            "fio": { "$ref": "#/$defs/text" },
+            "sign_asset_id": { "type": "string" },
+            "seal_asset_id": { "type": "string" }
+          }
+        },
+        "staff": {
+          "type": "array",
+          "description": "Роли штампов формы 3.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "surname"],
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": ["gip", "developer", "checker", "norm_control"]
+              },
+              "surname": { "$ref": "#/$defs/text" },
+              "sign_asset_id": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "customer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "address": { "type": "string" },
+        "inn": { "type": "string" }
+      }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type_name", "address"],
+      "properties": {
+        "type_name": { "$ref": "#/$defs/text" },
+        "address": { "$ref": "#/$defs/text" },
+        "full_name": {
+          "$ref": "#/$defs/text",
+          "description": "Вычисляется из type_name и address; в датасете — только явное переопределение."
+        },
+        "photo_asset_id": {
+          "type": "string",
+          "description": "Фото объекта на титульном листе."
+        }
+      }
+    },
+    "survey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["period"],
+      "properties": {
+        "period": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to"],
+          "properties": {
+            "from": { "$ref": "#/$defs/month" },
+            "to": { "$ref": "#/$defs/month" }
+          }
+        },
+        "basis": {
+          "$ref": "#/$defs/text",
+          "description": "Основание проведения работ (договор, поручение)."
+        },
+        "purpose": { "$ref": "#/$defs/text" },
+        "targets": {
+          "type": "array",
+          "description": "Перечень объектов обследования (2.1).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+              "text": { "$ref": "#/$defs/text" },
+              "if_needed": {
+                "type": "boolean",
+                "description": "Печатать с пометкой «(при необходимости)»."
+              }
+            }
+          }
+        }
+      }
+    },
+    "climate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "snow_district", "snow_load", "wind_district", "wind_load"],
+      "properties": {
+        "region": { "$ref": "#/$defs/text" },
+        "snow_district": {
+          "type": "string",
+          "enum": ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
+        },
+        "snow_load": { "$ref": "#/$defs/load" },
+        "wind_district": {
+          "type": "string",
+          "enum": ["Ia", "I", "II", "III", "IV", "V", "VI", "VII"]
+        },
+        "wind_load": { "$ref": "#/$defs/load" },
+        "sp_ref": {
+          "$ref": "#/$defs/norm_key",
+          "description": "Ключ НД по нагрузкам и воздействиям из NORM_REGISTRY."
+        }
+      }
+    },
+    "building": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "floors",
+        "dims_axes",
+        "height",
+        "year_built",
+        "project_type",
+        "plan_form",
+        "structural_type",
+        "volume",
+        "responsibility",
+        "owner",
+        "passport_date"
+      ],
+      "properties": {
+        "floors": { "type": "integer", "minimum": 1 },
+        "entrances": { "type": "integer", "minimum": 1 },
+        "dims_axes": { "$ref": "#/$defs/dims" },
+        "dims_outer": { "$ref": "#/$defs/dims" },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "floor_height": { "type": "number", "exclusiveMinimum": 0 },
+        "elevations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "basement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["exists"],
+          "properties": {
+            "exists": { "type": "boolean" },
+            "height": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "year_built": {
+          "$ref": "#/$defs/text",
+          "description": "Строка: допускается диапазон «1950-е – 1960-е гг.»."
+        },
+        "year_project": { "$ref": "#/$defs/text" },
+        "project_type": { "$ref": "#/$defs/text" },
+        "plan_form": { "$ref": "#/$defs/text" },
+        "scheme_ref": {
+          "$ref": "#/$defs/text",
+          "description": "Строка 13 паспорта «Схема объекта»."
+        },
+        "structural_type": { "$ref": "#/$defs/text" },
+        "height_config": { "$ref": "#/$defs/text" },
+        "reconstructions": { "$ref": "#/$defs/text" },
+        "area_total": { "type": "number", "exclusiveMinimum": 0 },
+        "volume": { "type": "number", "exclusiveMinimum": 0 },
+        "responsibility": { "type": "string", "enum": ["I", "II", "III"] },
+        "fire_resistance": { "$ref": "#/$defs/text" },
+        "fire_class": { "$ref": "#/$defs/text" },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "$ref": "#/$defs/text" },
+            "address": { "type": "string" }
+          }
+        },
+        "passport_date": { "$ref": "#/$defs/date" },
+        "engineering": {
+          "type": "object",
+          "description": "Строки паспорта 34.1–34.8; отсутствующее рендерится «-».",
+          "additionalProperties": false,
+          "properties": {
+            "heating": { "type": "string" },
+            "ventilation": { "type": "string" },
+            "conditioning": { "type": "string" },
+            "water": { "type": "string" },
+            "sewer": { "type": "string" },
+            "process_pipes": { "type": "string" },
+            "electro": { "type": "string" },
+            "fire_safety": { "type": "string" }
+          }
+        }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "description": "Единый источник материалов и конструктива: 2.3, паспорт 22–33, 5.x, приложения Е/Ж/Д. Именованные ключи соответствуют строкам паспорта, дополнительные — прочим элементам (отмостка, балконы и т. п.).",
+      "additionalProperties": { "type": "string" },
+      "properties": {
+        "load_bearing": { "type": "string" },
+        "foundations": { "type": "string" },
+        "columns": { "type": "string" },
+        "girders": { "type": "string" },
+        "floors": { "type": "string" },
+        "roofing": { "type": "string" },
+        "roof_structures": { "type": "string" },
+        "walls": { "type": "string" },
+        "partitions": { "type": "string" },
+        "floor_finish": { "type": "string" },
+        "stairs_flights": { "type": "string" },
+        "stairs_landings": { "type": "string" }
+      }
+    },
+    "constructions": {
+      "type": "array",
+      "description": "Ядро документа (§3.1): разделы 5.x, строка паспорта 35, раздел 7, ведомость Г, подписи фотолистов.",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/construction" }
+    },
+    "systems": {
+      "type": "array",
+      "description": "Системы инженерного обеспечения (§3.2): раздел 6.x, паспорт 34.x, раздел 7.",
+      "items": { "$ref": "#/$defs/system" }
+    },
+    "photos": {
+      "type": "array",
+      "description": "Сквозная нумерация фотоматериалов (Прил. В).",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/photo" }
+    },
+    "strength": { "$ref": "#/$defs/strength" },
+    "thermal": {
+      "type": "array",
+      "description": "Приложение Е: варианты теплотехнического расчёта.",
+      "items": { "$ref": "#/$defs/thermal_variant" }
+    },
+    "structural": {
+      "type": "array",
+      "description": "Приложение Ж: поверочные расчёты конструкций.",
+      "items": { "$ref": "#/$defs/structural_calc" }
+    },
+    "wear": { "$ref": "#/$defs/wear" },
+    "scans": {
+      "type": "array",
+      "description": "Приложения, состоящие из сканов и графических материалов: чертежи (Б), свидетельства о поверке приборов (К), документы СРО (Л). Каждое изображение печатается на отдельном листе в рамке.",
+      "items": { "$ref": "#/$defs/scan_appendix" }
+    },
+    "overall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "mech_safety", "repairability"],
+      "properties": {
+        "category": { "$ref": "#/$defs/category" },
+        "mech_safety": {
+          "type": "boolean",
+          "description": "Механическая безопасность обеспечена (раздел 7)."
+        },
+        "repairability": { "type": "boolean" },
+        "causes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/cause" },
+          "uniqueItems": true
+        },
+        "causes_text": { "type": "string" },
+        "hazard_impact": {
+          "$ref": "#/$defs/text",
+          "description": "Строка 36 паспорта «Тип наиболее опасного воздействия»."
+        },
+        "wear_total": { "$ref": "#/$defs/percent" },
+        "conclusion": {
+          "$ref": "#/$defs/text",
+          "description": "Подчёркнутый общий вывод раздела 7."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "month": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+    "percent": { "type": "number", "minimum": 0, "maximum": 100 },
+    "norm_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Ключ справочника NORM_REGISTRY (проверяется доменной валидацией)."
+    },
+    "dims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["l", "w"],
+      "properties": {
+        "l": { "type": "number", "exclusiveMinimum": 0 },
+        "w": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "load": {
+      "type": "object",
+      "description": "Нагрузка в нормализованном виде — обе единицы (§2.4).",
+      "additionalProperties": false,
+      "required": ["kpa", "kgf_m2"],
+      "properties": {
+        "kpa": { "type": "number", "minimum": 0 },
+        "kgf_m2": { "type": "number", "minimum": 0 }
+      }
+    },
+    "category": {
+      "type": "string",
+      "description": "Категория технического состояния по ГОСТ 31937-2024 (ключ CATEGORY_TS).",
+      "enum": ["normative", "serviceable", "limited_serviceable", "emergency"]
+    },
+    "cause": {
+      "type": "string",
+      "description": "Ключ справочника DEFECT_CAUSES.",
+      "enum": [
+        "long_operation_without_repair",
+        "atmospheric_impact",
+        "dynamic_impact",
+        "combat_actions",
+        "operation_rules_violation",
+        "poor_construction_works"
+      ]
+    },
+    "defect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "$ref": "#/$defs/text" },
+        "cause": { "$ref": "#/$defs/cause" },
+        "cause_text": {
+          "type": "string",
+          "description": "Свободная формулировка причины в дополнение к справочной."
+        }
+      }
+    },
+    "photo_ids": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1 },
+      "uniqueItems": true
+    },
+    "construction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "title", "description", "category", "recommendation"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "title": { "$ref": "#/$defs/text" },
+        "load_bearing": {
+          "type": "boolean",
+          "description": "Несущая конструкция: участвует в проверке итоговой категории объекта.",
+          "default": false
+        },
+        "description": { "$ref": "#/$defs/text" },
+        "defects": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/defect" }
+        },
+        "category": { "$ref": "#/$defs/category" },
+        "wear_percent": { "$ref": "#/$defs/percent" },
+        "cross_refs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "strength": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["class_fact"],
+              "properties": { "class_fact": { "$ref": "#/$defs/text" } }
+            },
+            "structural": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ok"],
+              "properties": {
+                "ok": { "type": "boolean" },
+                "calc_title": { "$ref": "#/$defs/text" }
+              }
+            },
+            "thermal": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ok"],
+              "properties": {
+                "ok": { "type": "boolean" },
+                "variant_title": { "$ref": "#/$defs/text" }
+              }
+            }
+          }
+        },
+        "notes": {
+          "type": "array",
+          "description": "Условные вставки шаблона (§3.1).",
+          "items": {
+            "type": "string",
+            "enum": ["clause_5_7_8", "decorative_layers", "preliminary"]
+          },
+          "uniqueItems": true
+        },
+        "recommendation": { "$ref": "#/$defs/text" },
+        "recommendation_steps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "photo_ids": { "$ref": "#/$defs/photo_ids" },
+        "ledger": {
+          "type": "object",
+          "description": "Запись ведомости дефектов (Прил. Г): 1 запись = 1 группа конструкций.",
+          "additionalProperties": false,
+          "required": ["location", "defects_text", "actions"],
+          "properties": {
+            "location": { "$ref": "#/$defs/text" },
+            "drawing_sheets": { "type": "string" },
+            "defects_text": { "$ref": "#/$defs/text" },
+            "causes": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/cause" },
+              "uniqueItems": true
+            },
+            "causes_text": { "type": "string" },
+            "actions": { "$ref": "#/$defs/text" },
+            "photo_ids": { "$ref": "#/$defs/photo_ids" }
+          }
+        }
+      }
+    },
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "narrative", "category", "recommendations"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Ключ справочника SYSTEM_PROFILES.",
+          "enum": ["electro", "heating", "ventilation", "water", "sewer", "storm"]
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "Переопределение заголовка из SYSTEM_PROFILES."
+        },
+        "narrative": { "$ref": "#/$defs/text" },
+        "defects": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/defect" }
+        },
+        "category": { "$ref": "#/$defs/category" },
+        "wear_percent": { "$ref": "#/$defs/percent" },
+        "params": {
+          "type": "array",
+          "description": "Строки таблицы 6.x; label соответствует профилю системы.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "value"],
+            "properties": {
+              "label": { "$ref": "#/$defs/text" },
+              "value": { "$ref": "#/$defs/text" }
+            }
+          }
+        },
+        "recommendations": { "$ref": "#/$defs/text" },
+        "photo_ids": { "$ref": "#/$defs/photo_ids" },
+        "sp454": {
+          "type": "object",
+          "description": "Балльная оценка по СП 454.1325800.2019 (опция, §4.6). ИТОГО, порог 0,9·max и вердикт вычисляются маппером.",
+          "additionalProperties": false,
+          "required": ["table_ref", "criteria", "max_score"],
+          "properties": {
+            "table_ref": { "$ref": "#/$defs/text" },
+            "max_score": { "type": "number", "exclusiveMinimum": 0 },
+            "criteria": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["no", "requirement", "fact", "score"],
+                "properties": {
+                  "no": { "$ref": "#/$defs/text" },
+                  "requirement": { "$ref": "#/$defs/text" },
+                  "norm_ref": { "type": "string" },
+                  "fact": { "$ref": "#/$defs/text" },
+                  "score": { "type": "number", "minimum": 0 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "photo": {
+      "type": "object",
+      "description": "Фотоматериал: изображение адресуется asset_id (MinIO) или path (локальный набор).",
+      "additionalProperties": false,
+      "required": ["id", "asset_id", "caption"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "asset_id": { "$ref": "#/$defs/text" },
+        "path": { "type": "string" },
+        "caption": { "$ref": "#/$defs/text" },
+        "element_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+      }
+    },
+    "appendix_letter": {
+      "type": "string",
+      "description": "Буква приложения по ГОСТ Р 2.105: русский алфавит без Ё, И, Й, О, Ч, Ь, Ы, Ъ.",
+      "enum": [
+        "А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "К", "Л", "М", "Н", "П",
+        "Р", "С", "Т", "У", "Ф", "Х", "Ц", "Ш", "Щ", "Э", "Ю", "Я"
+      ]
+    },
+    "scan_appendix": {
+      "type": "object",
+      "description": "Приложение-скан: шмуцтитул «Приложение {letter}. {title}» и по листу на изображение.",
+      "additionalProperties": false,
+      "required": ["letter", "title", "images"],
+      "properties": {
+        "letter": { "$ref": "#/$defs/appendix_letter" },
+        "title": { "$ref": "#/$defs/text" },
+        "images": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "description": "Скан адресуется asset_id (MinIO) или path (локальный набор) — как и фотоматериал.",
+            "additionalProperties": false,
+            "required": ["asset_id"],
+            "properties": {
+              "asset_id": { "$ref": "#/$defs/text" },
+              "path": { "type": "string" },
+              "caption": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
+    "strength": {
+      "type": "object",
+      "description": "Приложение Д: результаты определения прочностных свойств.",
+      "additionalProperties": false,
+      "required": ["rows", "conclusion"],
+      "properties": {
+        "control_object": { "$ref": "#/$defs/text" },
+        "norm_refs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/norm_key" }
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "serial": { "type": "string" },
+              "verification": { "type": "string" }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["element", "location", "strength_mpa"],
+            "properties": {
+              "element": { "$ref": "#/$defs/text" },
+              "location": { "$ref": "#/$defs/text" },
+              "direction": {
+                "type": "string",
+                "description": "Направление удара: «→» (горизонтальное) или «↑» (вертикальное)."
+              },
+              "strength_mpa": { "type": "number", "exclusiveMinimum": 0 },
+              "grade_fact": { "type": "string" },
+              "grade_project": { "type": "string" }
+            }
+          }
+        },
+        "summary": { "type": "string" },
+        "conclusion": { "$ref": "#/$defs/text" }
+      }
+    },
+    "thermal_variant": {
+      "type": "object",
+      "description": "Вариант теплотехнического расчёта (Прил. Е); ГСОП, R_тр и R_факт вычисляются маппером из inputs и layers.",
+      "additionalProperties": false,
+      "required": ["variant_title", "inputs", "layers"],
+      "properties": {
+        "variant_title": { "$ref": "#/$defs/text" },
+        "element_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "sp_refs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/norm_key" }
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["t_indoor", "t_heating_avg", "heating_days", "a", "b"],
+          "properties": {
+            "region": { "type": "string" },
+            "building_type": { "type": "string" },
+            "construction": { "type": "string" },
+            "t_indoor": { "type": "number" },
+            "t_heating_avg": { "type": "number" },
+            "heating_days": { "type": "integer", "exclusiveMinimum": 0 },
+            "a": { "type": "number", "description": "Коэффициент a формулы R_тр = a·ГСОП + b." },
+            "b": { "type": "number", "description": "Коэффициент b формулы R_тр = a·ГСОП + b." },
+            "alpha_int": { "type": "number", "exclusiveMinimum": 0 },
+            "alpha_ext": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "delta_m", "lambda"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "gost": { "type": "string" },
+              "delta_m": { "type": "number", "exclusiveMinimum": 0 },
+              "rho": { "type": "number", "exclusiveMinimum": 0 },
+              "lambda": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        },
+        "ok": {
+          "type": "boolean",
+          "description": "Итог сравнения R_факт с R_тр; при отсутствии вычисляется маппером."
+        }
+      }
+    },
+    "structural_calc": {
+      "type": "object",
+      "description": "Поверочный расчёт (Прил. Ж); расчётные нагрузки и вывод вычисляются маппером.",
+      "additionalProperties": false,
+      "required": ["title", "conclusion"],
+      "properties": {
+        "title": { "$ref": "#/$defs/text" },
+        "element_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "norm_refs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/norm_key" }
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["param", "value"],
+            "properties": {
+              "param": { "$ref": "#/$defs/text" },
+              "value": { "$ref": "#/$defs/text" },
+              "source": { "type": "string" }
+            }
+          }
+        },
+        "loads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "normative", "gamma_f"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "normative": { "type": "number", "minimum": 0 },
+              "gamma_f": { "type": "number", "exclusiveMinimum": 0 },
+              "design": {
+                "type": "number",
+                "description": "Вычисляется как normative·gamma_f; в датасете — только явное переопределение."
+              }
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+              "text": { "$ref": "#/$defs/text" },
+              "asset_id": {
+                "type": "string",
+                "description": "Картинка выкладок/эпюр из расчётного ПО."
+              }
+            }
+          }
+        },
+        "result_table": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["param", "value", "requirement", "ok"],
+            "properties": {
+              "param": { "$ref": "#/$defs/text" },
+              "value": { "$ref": "#/$defs/text" },
+              "requirement": { "$ref": "#/$defs/text" },
+              "ok": { "type": "boolean" }
+            }
+          }
+        },
+        "ok": { "type": "boolean" },
+        "conclusion": { "$ref": "#/$defs/text" }
+      }
+    },
+    "wear": {
+      "type": "object",
+      "description": "Приложение З: расчёт физического износа по ВСН 53-86(р). Расчётный удельный вес, средневзвешенный износ и ИТОГО вычисляются маппером.",
+      "additionalProperties": false,
+      "required": ["rows"],
+      "properties": {
+        "norm_ref": { "$ref": "#/$defs/norm_key" },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["group", "weight_group", "weight_item", "wear_pct"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+              "group": { "$ref": "#/$defs/text" },
+              "item": { "type": "string" },
+              "weight_group": { "$ref": "#/$defs/percent" },
+              "weight_item": { "$ref": "#/$defs/percent" },
+              "wear_pct": { "$ref": "#/$defs/percent" }
+            }
+          }
+        },
+        "total": { "$ref": "#/$defs/percent" },
+        "conclusion": { "type": "string" }
+      }
+    }
+  }
+}

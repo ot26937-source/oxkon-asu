@@ -1,7 +1,15 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
-import { TypeOrmModule } from '@nestjs/typeorm'
+import { join } from 'node:path'
 
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
+import { ConfigModule, ConfigService } from '@nestjs/config'
+import { TypeOrmModule } from '@nestjs/typeorm'
+import type { DataSourceOptions } from 'typeorm'
+
+import { databaseConfig } from './config/database.config'
+import { validateEnv } from './config/env.validation'
 import { BuildingPassportModule } from './modules/building-passport/building-passport.module'
+import { IngestModule } from './modules/ingest/ingest.module'
+import { MediaModule } from './modules/media/media.module'
 import { AuthzModule } from './modules/authz/authz.module'
 import { PermissionsModule } from './modules/permissions/permissions.module'
 import { RolesModule } from './modules/roles/roles.module'
@@ -11,24 +19,25 @@ import { UsersModule } from './modules/users/users.module'
 
 @Module({
   imports: [
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: process.env.DB_HOST ?? '127.0.0.1',
-      port: Number(process.env.DB_PORT ?? 5432),
-      username: process.env.DB_USER ?? 'postgres',
-      password: process.env.DB_PASSWORD ?? 'postgres',
-      database: process.env.DB_NAME ?? 'vuexy_api',
-      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
-      autoLoadEntities: true,
-      synchronize: process.env.DB_SYNCHRONIZE !== 'false',
-      logging: process.env.DB_LOGGING === 'true'
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      envFilePath: [join(__dirname, '../../../.env'), '.env'],
+      load: [databaseConfig],
+      validate: validateEnv
+    }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => config.getOrThrow<DataSourceOptions>('database')
     }),
     AuthzModule,
     UsersModule,
     RolesModule,
     PermissionsModule,
     SessionsModule,
-    BuildingPassportModule
+    BuildingPassportModule,
+    MediaModule,
+    IngestModule
   ],
   providers: [MockAuthMiddleware]
 })

@@ -28,7 +28,13 @@ yarn-error.log*
 
 # local env files
 /**/.env*.local
-/**/ .env
+/**/.env
+
+# python (services/doc-render)
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
 
 # vercel
 .vercel
