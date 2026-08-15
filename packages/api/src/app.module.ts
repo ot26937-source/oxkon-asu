@@ -8,6 +8,9 @@ import type { DataSourceOptions } from 'typeorm'
 import { databaseConfig } from './config/database.config'
 import { validateEnv } from './config/env.validation'
 import { BuildingPassportModule } from './modules/building-passport/building-passport.module'
+import { DatasetModule } from './modules/dataset/dataset.module'
+import { DocumentsModule } from './modules/documents/documents.module'
+import { DraftingModule } from './modules/drafting/drafting.module'
 import { IngestModule } from './modules/ingest/ingest.module'
 import { MediaModule } from './modules/media/media.module'
 import { AuthzModule } from './modules/authz/authz.module'
@@ -22,7 +25,8 @@ import { UsersModule } from './modules/users/users.module'
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      envFilePath: [join(__dirname, '../../../.env'), '.env'],
+      // .env.local идёт первым и не отслеживается git — там живут секреты (ключ LLM).
+      envFilePath: [join(__dirname, '../../../.env.local'), join(__dirname, '../../../.env'), '.env'],
       load: [databaseConfig],
       validate: validateEnv
     }),
@@ -37,7 +41,10 @@ import { UsersModule } from './modules/users/users.module'
     SessionsModule,
     BuildingPassportModule,
     MediaModule,
-    IngestModule
+    IngestModule,
+    DatasetModule,
+    DocumentsModule,
+    DraftingModule
   ],
   providers: [MockAuthMiddleware]
 })

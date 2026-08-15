@@ -33,7 +33,8 @@ export class ClassifyProcessor extends IngestStageProcessor {
     private readonly storage: StorageService,
     private readonly llm: LlmClient,
     private readonly prompts: PromptRegistry,
-    @InjectQueue(QUEUE_BY_STAGE.extract) private readonly extractQueue: Queue<StageJobData>
+    @InjectQueue(QUEUE_BY_STAGE.extract) private readonly extractQueue: Queue<StageJobData>,
+    @InjectQueue(QUEUE_BY_STAGE.passport) private readonly passportQueue: Queue<StageJobData>
   ) {
     super(runner)
   }
@@ -74,6 +75,10 @@ export class ClassifyProcessor extends IngestStageProcessor {
 
     if (data.type === 'defect_photo') {
       await enqueueStage(this.extractQueue, 'extract', assetId)
+    }
+
+    if (data.type === 'passport_doc_page') {
+      await enqueueStage(this.passportQueue, 'passport', assetId)
     }
 
     return { logS3Key }

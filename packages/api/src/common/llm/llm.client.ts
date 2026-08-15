@@ -66,9 +66,17 @@ export function userMessage(text: string, images: LlmImage[] = []): LlmMessage {
   }
 }
 
+/**
+ * Qwen через OpenAI-совместимый сервер отдаёт JSON в markdown-блоке даже при
+ * response_format: json_object — снимаем обёртку до разбора (проверено на живой модели).
+ */
+const MARKDOWN_FENCE = /^\s*```(?:json)?\s*\n([\s\S]*?)\n?\s*```\s*$/i
+
 export function parseJsonContent(content: string): unknown {
+  const payload = MARKDOWN_FENCE.exec(content)?.[1] ?? content
+
   try {
-    return JSON.parse(content)
+    return JSON.parse(payload)
   } catch (error) {
     throw new LlmJsonError(`Response is not valid JSON: ${(error as Error).message}`)
   }
@@ -105,8 +113,10 @@ export class LlmClient {
 
       return { content, logS3Key: await this.writeLog(meta, body, payload, Date.now() - startedAt, null) }
     } catch (error) {
-      await this.writeLog(meta, body, null, Date.now() - startedAt, (error as Error).message)
-      throw error
+      // Ключ лога едет вместе с ошибкой: иначе по упавшей джобе не дойти до самого интересного лога.
+      const logS3Key = await this.writeLog(meta, body, null, Date.now() - startedAt, (error as Error).message)
+
+      throw Object.assign(error as Error, { logS3Key })
     }
   }
 

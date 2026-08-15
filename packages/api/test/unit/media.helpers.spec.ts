@@ -3,8 +3,7 @@ import {
   previewKey,
   rawKey,
   splitRelativePath,
-  workKey
-} from '../../src/modules/media/media.helpers'
+  workKey, decodeMultipartName } from '../../src/modules/media/media.helpers'
 
 const buildingId = '0195f995-1e26-7ab8-b4d5-7f50df4af001'
 const sha256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
@@ -50,5 +49,22 @@ describe('detectKind', () => {
     expect(detectKind('application/octet-stream', 'a.mov')).toBe('video')
     expect(detectKind('application/octet-stream', 'a.docx')).toBe('document')
     expect(detectKind('application/octet-stream', 'a.bin')).toBe('unknown')
+  })
+})
+
+describe('decodeMultipartName', () => {
+  test('recovers cyrillic names mangled by busboy latin1 decoding', () => {
+    const mangled = Buffer.from('Фасад дома трещина.jpg', 'utf8').toString('latin1')
+
+    expect(decodeMultipartName(mangled)).toBe('Фасад дома трещина.jpg')
+  })
+
+  test('leaves ascii and non-utf8 names as they are', () => {
+    expect(decodeMultipartName('IMG_0001.JPG')).toBe('IMG_0001.JPG')
+    expect(decodeMultipartName('Ôàñàä.jpg')).toBe('Ôàñàä.jpg')
+  })
+
+  test('does not touch a name that already arrived correct', () => {
+    expect(decodeMultipartName('Объект 17/Фото/Фасад.jpg')).toBe('Объект 17/Фото/Фасад.jpg')
   })
 })

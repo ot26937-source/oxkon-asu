@@ -1,22 +1,40 @@
-/** Версия конвейера: меняется, когда меняется состав или семантика стадий. */
+/**
+ * Версия конвейера: меняется, когда меняется семантика уже пройденных стадий.
+ * Добавление веток для новых видов файлов (frames, text, pages) её не двигает: над фотографиями
+ * стадии делают ровно то же, что и раньше, а сброс версии заставил бы переплатить LLM
+ * за повторный разбор всего уже разобранного.
+ */
 export const PIPELINE_VERSION = '1.0.0'
 
-export const INGEST_STAGES = ['preprocess', 'classify', 'extract'] as const
+export const INGEST_STAGES = ['preprocess', 'classify', 'extract', 'passport', 'frames', 'text', 'pages'] as const
 
 export type IngestStage = (typeof INGEST_STAGES)[number]
 
 export const QUEUE_BY_STAGE: Record<IngestStage, string> = {
   preprocess: 'ingest.preprocess',
   classify: 'ingest.classify',
-  extract: 'ingest.extract'
+  extract: 'ingest.extract',
+  passport: 'ingest.passport',
+  frames: 'ingest.frames',
+  text: 'ingest.text',
+  pages: 'ingest.pages'
 }
 
 /** Версии промптов, которыми сейчас работает конвейер (файлы prompts/{name}/{version}.md). */
 export const STAGE_PROMPT = {
   preprocess: null,
-  classify: { name: 'media-classifier', version: '1.0.0' },
-  extract: { name: 'defect-extractor', version: '1.0.0' }
+  classify: { name: 'media-classifier', version: '1.1.0' },
+  extract: { name: 'defect-extractor', version: '1.1.0' },
+  passport: { name: 'passport-extractor', version: '1.1.0' },
+  frames: null,
+  text: { name: 'text-structurer', version: '1.3.0' },
+  pages: null
 } as const satisfies Record<IngestStage, { name: string; version: string } | null>
+
+/** Самопроверка датасета запускается по версии датасета, а не по ассету: очереди у неё нет. */
+export const CRITIC_PROMPT = { name: 'dataset-critic', version: '1.0.0' } as const
+
+export const CRITIC_STAGE = 'critic'
 
 /** Стадии без LLM участвуют в jobId с этим значением — иначе ключ был бы неполным. */
 export const NO_PROMPT = 'none'

@@ -18,7 +18,9 @@ from conftest import (
 
 from app.domain.dictionaries import CATEGORY_TS
 from app.mapper import build_context
+from app.packaging import ZIP_TIMESTAMP
 from app.rendering import RenderError, render_docx
+from app.storage import sha256_hex
 
 
 @pytest.fixture(scope="module")
@@ -136,6 +138,23 @@ def test_scan_appendices_rendered_with_covers_and_captions(rendered):
 
         for image in appendix["images"]:
             assert image["caption"] in texts
+
+
+def test_repeated_render_gives_the_same_sha256(rendered, dataset):
+    """Воспроизводимость: те же вход и шаблон → тот же sha256 артефакта."""
+    path, _, _ = rendered
+    context, _ = build_context(dataset)
+    data, _ = render_docx(TEMPLATE_PATH, context, local_image_loader(dataset, GOLDEN_PATH.parent))
+
+    assert sha256_hex(data) == sha256_hex(path.read_bytes())
+
+
+def test_zip_timestamps_are_frozen(rendered):
+    """Время записей архива не участвует в байтах: иначе sha256 плыл бы по часам."""
+    path, _, _ = rendered
+
+    with zipfile.ZipFile(path) as archive:
+        assert {info.date_time for info in archive.infolist()} == {ZIP_TIMESTAMP}
 
 
 def test_missing_image_becomes_warning(dataset):

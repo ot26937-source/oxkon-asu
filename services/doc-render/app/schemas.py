@@ -80,12 +80,59 @@ class Artifact(BaseModel):
     size: int = Field(serialization_alias="bytes")
 
 
+class TemplateInfo(BaseModel):
+    """Идентичность фактически использованного шаблона: чем именно отрендерили."""
+
+    model_config = CAMEL
+
+    sha256: str
+    # Ключ бандла в S3 — если рендер шёл по нему, а не по шаблону из образа.
+    s3_bundle: str | None = Field(default=None, serialization_alias="s3Bundle")
+    path: str | None = None
+
+
 class RenderResponse(BaseModel):
     model_config = CAMEL
 
     artifacts: list[Artifact]
+    # Необязательное поле: ответы старых манифестов идентичности не содержат.
+    template: TemplateInfo | None = None
     warnings: list[str] = []
     cached: bool = False
+
+
+class ExtractTextRequest(BaseModel):
+    """Документ объекта в S3, из которого конвейеру нужен текст."""
+
+    model_config = CAMEL
+
+    s3_key: str = Field(alias="s3Key")
+    # Формат определяется по расширению: в S3 ключ обезличен хэшем, имя приходит отдельно.
+    file_name: str | None = Field(default=None, alias="fileName")
+    max_chars: int = Field(default=200_000, alias="maxChars", ge=1, le=2_000_000)
+
+
+class ExtractTextResponse(BaseModel):
+    model_config = CAMEL
+
+    text: str
+    chars: int
+    truncated: bool
+    format: Literal["docx", "pdf", "txt"]
+    pages: int | None = None
+    # Плотность текстового слоя pdf: по ней конвейер отличает скан от обычного документа.
+    chars_per_page: float | None = Field(default=None, serialization_alias="charsPerPage")
+
+
+class RasterizePdfRequest(BaseModel):
+    """PDF-скан в S3, страницы которого конвейеру нужны картинками."""
+
+    model_config = CAMEL
+
+    s3_key: str = Field(alias="s3Key")
+    file_name: str | None = Field(default=None, alias="fileName")
+    # Длинная сторона страницы в пикселях: рабочая копия ассета всё равно ужимается до 1600.
+    max_side: int = Field(default=1600, alias="maxSide", ge=200, le=4000)
 
 
 class ValidateRequest(BaseModel):
@@ -100,3 +147,13 @@ class ValidateResponse(BaseModel):
     ok: bool
     missing: list[str] = []
     errors: list[str] = []
+
+
+class Norm(BaseModel):
+    """Позиция справочника нормативных документов (NORM_REGISTRY)."""
+
+    model_config = CAMEL
+
+    key: str
+    designation: str
+    title: str | None = None

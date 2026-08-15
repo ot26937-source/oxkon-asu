@@ -47,6 +47,10 @@ export interface RegisterFileInput {
   relativePath: string
   mime: string
   kind?: MediaKind
+  /** Производный ассет: кадр видео помнит родителя и свой таймкод, страница pdf — номер. */
+  parentAssetId?: string
+  timecodeMs?: number
+  pageNumber?: number
 }
 
 export interface RegisterResult {
@@ -87,7 +91,10 @@ export class MediaService {
         mime: input.mime,
         bytes,
         s3KeyRaw,
-        status: 'registered'
+        status: 'registered',
+        parentAssetId: input.parentAssetId ?? null,
+        timecodeMs: input.timecodeMs ?? null,
+        pageNumber: input.pageNumber ?? null
       })
 
       if (isImage(input.mime, originalName)) {

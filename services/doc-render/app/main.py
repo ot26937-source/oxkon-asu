@@ -8,24 +8,32 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Response
 from jsonschema import Draft202012Validator
 
 from .config import get_settings
+from .domain.dictionaries import NORM_REGISTRY
 from .domain.validation import SCHEMA_PATH, validate_dataset
 from .mapper import ImageSlot, build_context
+from .pdf_pages import render_pages
 from .rendering import RenderError, empty_image_warnings, render_docx
 from .schemas import (
     Artifact,
     DatasetRef,
+    ExtractTextRequest,
+    ExtractTextResponse,
+    Norm,
     PhotoRef,
+    RasterizePdfRequest,
     RenderRequest,
     RenderResponse,
+    TemplateInfo,
     TemplateRef,
     ValidateRequest,
     ValidateResponse,
 )
 from .storage import Storage, StorageError, get_storage, sha256_hex
+from .text_extraction import ExtractionError, UnsupportedFormat, detect_format, extract_text
 
 app = FastAPI(title="doc-render", version="0.1.0")
 
@@ -37,6 +45,15 @@ def health() -> dict[str, str]:
     settings = get_settings()
 
     return {"status": "ok", "bucket": settings.s3_bucket}
+
+
+@app.get("/norms", response_model=list[Norm])
+def norms() -> list[Norm]:
+    """Справочник НД: единственный источник обозначений для текстов заключения."""
+    return [
+        Norm(key=key, designation=norm["designation"], title=norm["title"])
+        for key, norm in NORM_REGISTRY.items()
+    ]
 
 
 @app.post("/validate", response_model=ValidateResponse)
@@ -67,6 +84,76 @@ def _missing_paths(dataset: Any) -> list[str]:
     return sorted(set(paths))
 
 
+@app.post("/extract-text", response_model=ExtractTextResponse)
+def extract_document_text(
+    request: ExtractTextRequest, storage: Storage = Depends(get_storage)
+) -> ExtractTextResponse:
+    """Текст документа объекта для стадии text конвейера: API сам файл в память не читает."""
+    try:
+        data = storage.get(request.s3_key)
+    except StorageError as error:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "document_missing", "message": str(error)},
+        ) from error
+
+    try:
+        text, truncated, pages, document_format, chars_per_page = extract_text(
+            data, request.file_name or request.s3_key, request.max_chars
+        )
+    except UnsupportedFormat as error:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "unsupported_format", "message": str(error)},
+        ) from error
+    except ExtractionError as error:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "extraction_failed", "message": str(error)},
+        ) from error
+
+    return ExtractTextResponse(
+        text=text,
+        chars=len(text),
+        truncated=truncated,
+        format=document_format,
+        pages=pages,
+        chars_per_page=chars_per_page,
+    )
+
+
+@app.post("/rasterize-pdf")
+def rasterize_pdf(request: RasterizePdfRequest, storage: Storage = Depends(get_storage)) -> Response:
+    """Страницы PDF-скана картинками: zip с page-0001.jpg… для vision-ветки конвейера."""
+    try:
+        data = storage.get(request.s3_key)
+    except StorageError as error:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "document_missing", "message": str(error)},
+        ) from error
+
+    name = request.file_name or request.s3_key
+
+    try:
+        if detect_format(name) != "pdf":
+            raise UnsupportedFormat(f"{name}: растеризуются только .pdf")
+
+        archive = render_pages(data, request.max_side)
+    except UnsupportedFormat as error:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "unsupported_format", "message": str(error)},
+        ) from error
+    except ExtractionError as error:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "extraction_failed", "message": str(error)},
+        ) from error
+
+    return Response(content=archive, media_type="application/zip")
+
+
 @app.post("/render", response_model=RenderResponse)
 def render(request: RenderRequest, storage: Storage = Depends(get_storage)) -> RenderResponse:
     settings = get_settings()
@@ -89,9 +176,11 @@ def render(request: RenderRequest, storage: Storage = Depends(get_storage)) -> R
     # Идемпотентность: артефакт с этим renderKey уже собран — отдаём как есть.
     if storage.exists(manifest_key):
         manifest = storage.get_json(manifest_key)
+        template = manifest.get("template")
 
         return RenderResponse(
             artifacts=[Artifact(**item) for item in manifest["artifacts"]],
+            template=TemplateInfo(**template) if template else None,
             warnings=manifest.get("warnings", []),
             cached=True,
         )
@@ -117,6 +206,14 @@ def render(request: RenderRequest, storage: Storage = Depends(get_storage)) -> R
 
     with tempfile.TemporaryDirectory() as workdir:
         template_path = _template_path(request.template, storage, Path(workdir))
+        # Пока реестр шаблонов пуст, рендер идёт файлом из образа: без sha256
+        # нигде не записано, каким именно шаблоном собран артефакт.
+        template_info = TemplateInfo(
+            sha256=sha256_hex(template_path.read_bytes()),
+            s3_bundle=request.template.s3_bundle,
+            # у бандла путь — временный каталог распаковки, ссылаться на него нечем
+            path=None if request.template.s3_bundle else str(template_path),
+        )
 
         try:
             data, render_warnings = render_docx(
@@ -160,11 +257,12 @@ def render(request: RenderRequest, storage: Storage = Depends(get_storage)) -> R
             "render_key": request.render_key,
             "mode": request.options.mode,
             "artifacts": [artifact.model_dump()],
+            "template": template_info.model_dump(),
             "warnings": all_warnings,
         },
     )
 
-    return RenderResponse(artifacts=[artifact], warnings=all_warnings)
+    return RenderResponse(artifacts=[artifact], template=template_info, warnings=all_warnings)
 
 
 def _load_dataset(ref: DatasetRef, storage: Storage) -> tuple[dict, Path | None]:

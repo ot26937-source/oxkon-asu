@@ -37,6 +37,26 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 
 const DOCUMENT_MIME_PREFIXES = ['application/pdf', 'application/msword', 'application/rtf', 'application/vnd.', 'text/']
 
+const utf8Strict = new TextDecoder('utf-8', { fatal: true })
+
+/**
+ * busboy разбирает имена в multipart как latin1, поэтому «Фасад.jpg» приезжает мусором.
+ * Возвращаем исходные байты и читаем их как UTF-8. Строка из побайтового разбора состоит
+ * только из кодовых точек до 0xFF — если есть символы выше, имя уже корректное и его
+ * нельзя трогать: повторный разбор превратил бы кириллицу в мусор.
+ */
+export function decodeMultipartName(value: string): string {
+  if ([...value].some(char => char.codePointAt(0)! > 0xff)) {
+    return value
+  }
+
+  try {
+    return utf8Strict.decode(Buffer.from(value, 'latin1'))
+  } catch {
+    return value
+  }
+}
+
 export function rawKey(buildingId: string, sha256: string, originalName: string): string {
   return `raw/${buildingId}/${sha256}${extname(originalName).toLowerCase()}`
 }

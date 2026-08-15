@@ -5,7 +5,12 @@ import { Column, Entity, Index } from 'typeorm'
 
 import { BaseUuidV7Entity } from '../../building-passport/entities/base-uuid-v7.entity'
 
-export const EXTRACTION_TYPES = ['media_classification', 'defect_extraction'] as const
+export const EXTRACTION_TYPES = [
+  'media_classification',
+  'defect_extraction',
+  'passport_extraction',
+  'section_draft'
+] as const
 
 export type ExtractionType = (typeof EXTRACTION_TYPES)[number]
 
@@ -22,11 +27,26 @@ const nullableNumericTransformer = {
 @Entity({ name: 'extraction_results' })
 @Index(['buildingId', 'reviewStatus'])
 @Index(['assetId', 'type'])
+// NULL в subjectKey Postgres считает уникальным, поэтому индекс не мешает записям по ассетам.
+@Index(['buildingId', 'type', 'subjectKey'], { unique: true })
 export class ExtractionResultEntity extends BaseUuidV7Entity {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ required: false, nullable: true, format: 'uuid', description: 'NULL у записей не по файлу' })
+  @IsOptional()
   @IsString()
-  @Column({ type: 'uuid' })
-  assetId!: string
+  @Column({ type: 'uuid', nullable: true })
+  assetId!: string | null
+
+  /**
+   * Предмет записи, у которой нет файла-источника: черновик текста раздела адресуется
+   * конструкцией датасета и её полем (constructions.foundations.description).
+   * У извлечений из медиа — null: их предмет и есть assetId.
+   */
+  @ApiProperty({ required: false, nullable: true, example: 'constructions.foundations.description' })
+  @IsOptional()
+  @IsString()
+  @Length(1, 128)
+  @Column({ type: 'varchar', length: 128, nullable: true })
+  subjectKey!: string | null
 
   @ApiProperty({ format: 'uuid' })
   @IsString()
@@ -73,4 +93,27 @@ export class ExtractionResultEntity extends BaseUuidV7Entity {
   @Type(() => Object)
   @Column({ type: 'jsonb', nullable: true })
   findings!: Record<string, unknown>[] | null
+
+  /**
+   * Payload после правки инженера (действие review edit). Хранится целиком, а не патчем:
+   * повторные правки складываются без композиции патчей, а удаление ключа (null) не теряется.
+   * Исходный ответ LLM остаётся в payload и не переписывается никогда.
+   */
+  @ApiProperty({ required: false, nullable: true, description: 'Payload после правки инженера' })
+  @IsOptional()
+  @Type(() => Object)
+  @Column({ type: 'jsonb', nullable: true })
+  reviewedPayload!: Record<string, unknown> | null
+
+  @ApiProperty({ required: false, nullable: true, description: 'Комментарий ревьюера' })
+  @IsOptional()
+  @IsString()
+  @Column({ type: 'text', nullable: true })
+  reviewComment!: string | null
+
+  @ApiProperty({ required: false, nullable: true, format: 'uuid', description: 'Инженер из mock-auth (x-user-id)' })
+  @IsOptional()
+  @IsString()
+  @Column({ type: 'uuid', nullable: true })
+  reviewedBy!: string | null
 }

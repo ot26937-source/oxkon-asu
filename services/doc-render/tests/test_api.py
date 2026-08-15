@@ -7,6 +7,7 @@ import pytest
 from conftest import GOLDEN_PATH, TEMPLATE_PATH
 
 from app import main
+from app.storage import sha256_hex
 
 
 def render_body(**overrides) -> dict:
@@ -26,6 +27,19 @@ def test_health(client):
 
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_norms_registry_is_published(client):
+    """Справочник НД отдаётся наружу: тексты заключения ссылаются только на эти обозначения."""
+    response = client.get("/norms")
+
+    assert response.status_code == 200
+
+    norms = response.json()
+    designations = {norm["key"]: norm["designation"] for norm in norms}
+
+    assert len(norms) == len(main.NORM_REGISTRY)
+    assert designations["gost_31937"] == "ГОСТ 31937-2024"
 
 
 def test_validate_golden_is_complete(client, dataset):
@@ -80,6 +94,46 @@ def test_second_render_with_same_key_is_not_rendered_again(client, storage, monk
     assert second.status_code == 200
     assert second.json()["cached"] is True
     assert second.json()["artifacts"] == first.json()["artifacts"]
+
+
+def test_two_renders_of_one_dataset_give_the_same_sha256(client):
+    """Разные renderKey (мимо кэша), один датасет — совпадающий sha256 артефакта."""
+    first = client.post("/render", json=render_body(renderKey="repro-1"))
+    second = client.post("/render", json=render_body(renderKey="repro-2"))
+
+    assert first.status_code == 200, first.text
+    assert second.status_code == 200, second.text
+    assert first.json()["artifacts"][0]["sha256"] == second.json()["artifacts"][0]["sha256"]
+
+
+def test_response_reports_template_identity(client):
+    response = client.post("/render", json=render_body(renderKey="identity-key"))
+    cached = client.post("/render", json=render_body(renderKey="identity-key"))
+
+    assert response.json()["template"] == {
+        "sha256": sha256_hex(TEMPLATE_PATH.read_bytes()),
+        "s3Bundle": None,
+        "path": str(TEMPLATE_PATH),
+    }
+    # идентичность переживает кэш: она записана в манифест
+    assert cached.json()["cached"] is True
+    assert cached.json()["template"] == response.json()["template"]
+
+
+def test_template_identity_names_the_bundle(client, storage):
+    storage.objects["templates/tzk/0.2/main.docx"] = TEMPLATE_PATH.read_bytes()
+
+    response = client.post(
+        "/render",
+        json=render_body(renderKey="bundle-key", template={"s3Bundle": "templates/tzk/0.2/main.docx"}),
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["template"] == {
+        "sha256": sha256_hex(TEMPLATE_PATH.read_bytes()),
+        "s3Bundle": "templates/tzk/0.2/main.docx",
+        "path": None,
+    }
 
 
 def test_draft_mode_renders_separate_artifact(client, storage):

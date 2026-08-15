@@ -31,14 +31,18 @@ export abstract class IngestStageProcessor extends WorkerHost {
       await this.runner.complete(row, outcome.logS3Key ?? null)
     } catch (error) {
       const rejected = error instanceof LlmOutputRejectedError
-      const final = rejected || error instanceof UnrecoverableError || job.attemptsMade + 1 >= (job.opts.attempts ?? 1)
+      // 4xx от LLM детерминирован: повторять такой запрос бессмысленно на любом уровне.
+      const noRetry = (error as { noRetry?: boolean }).noRetry === true
+      const final =
+        rejected || noRetry || error instanceof UnrecoverableError || job.attemptsMade + 1 >= (job.opts.attempts ?? 1)
       const message = (error as Error).message
+      const logS3Key = rejected ? error.logS3Key : ((error as { logS3Key?: string | null }).logS3Key ?? null)
 
-      await this.runner.fail(row, message, final, rejected ? error.logS3Key : null)
+      await this.runner.fail(row, message, final, logS3Key)
       this.logger.warn(`${this.stage} failed for asset ${job.data.assetId} (final=${final}): ${message}`)
 
       // Невалидный выход LLM уже отработал повтор с фидбеком — сетевые ретраи здесь не помогут.
-      throw rejected ? new UnrecoverableError(message) : error
+      throw rejected || noRetry ? new UnrecoverableError(message) : error
     }
   }
 

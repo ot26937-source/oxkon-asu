@@ -12,6 +12,7 @@ from jinja2 import TemplateError
 from PIL import Image
 
 from .mapper import ImageSlot
+from .packaging import freeze_zip_timestamps
 
 # Целевое разрешение вставляемых изображений (спецификация: фото ~150 dpi).
 DPI = 150
@@ -69,7 +70,9 @@ def render_docx(
     buffer = BytesIO()
     template.save(buffer)
 
-    return buffer.getvalue(), warnings
+    # Без фиксации меток времени два рендера одного датасета дают разный sha256
+    # при побайтово одинаковом содержимом записей архива.
+    return freeze_zip_timestamps(buffer.getvalue()), warnings
 
 
 def _template_error_text(error: TemplateError) -> str:

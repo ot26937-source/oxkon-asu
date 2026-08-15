@@ -24,6 +24,7 @@ import { ImportResultDto } from './dto/import-result.dto'
 import { ListAssetsQueryDto } from './dto/list-assets-query.dto'
 import { UploadAssetDto } from './dto/upload-asset.dto'
 import { MediaAssetEntity, MEDIA_KINDS } from './entities/media-asset.entity'
+import { decodeMultipartName } from './media.helpers'
 import { MediaService } from './media.service'
 import type { RegisterFileInput } from './media.service'
 
@@ -38,7 +39,7 @@ const uploadOptions: MulterOptions = {
 
 const toRegisterInput = (file: Express.Multer.File, relativePath: string): RegisterFileInput => ({
   filePath: file.path,
-  relativePath,
+  relativePath: decodeMultipartName(relativePath),
   mime: file.mimetype
 })
 

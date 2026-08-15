@@ -131,6 +131,17 @@ describe('LlmClient', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  test('unwraps a markdown-fenced answer', async () => {
+    const { client } = createClient()
+
+    // Живая Qwen отдаёт JSON в блоке ```json даже при response_format: json_object.
+    fetchMock.mockResolvedValue(jsonResponse('```json\n{"type": "defect_photo", "quality": "ok"}\n```'))
+
+    const result = await client.completeText({ system: 'system prompt', user: 'user prompt', meta })
+
+    expect(result.data).toEqual({ type: 'defect_photo', quality: 'ok' })
+  })
+
   test('reports a non-JSON answer as LlmJsonError', async () => {
     const { client } = createClient()
 

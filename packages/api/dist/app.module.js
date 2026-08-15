@@ -14,6 +14,9 @@ const typeorm_1 = require("@nestjs/typeorm");
 const database_config_1 = require("./config/database.config");
 const env_validation_1 = require("./config/env.validation");
 const building_passport_module_1 = require("./modules/building-passport/building-passport.module");
+const dataset_module_1 = require("./modules/dataset/dataset.module");
+const documents_module_1 = require("./modules/documents/documents.module");
+const drafting_module_1 = require("./modules/drafting/drafting.module");
 const ingest_module_1 = require("./modules/ingest/ingest.module");
 const media_module_1 = require("./modules/media/media.module");
 const authz_module_1 = require("./modules/authz/authz.module");
@@ -34,7 +37,8 @@ exports.AppModule = AppModule = __decorate([
             config_1.ConfigModule.forRoot({
                 isGlobal: true,
                 cache: true,
-                envFilePath: [(0, node_path_1.join)(__dirname, '../../../.env'), '.env'],
+                // .env.local идёт первым и не отслеживается git — там живут секреты (ключ LLM).
+                envFilePath: [(0, node_path_1.join)(__dirname, '../../../.env.local'), (0, node_path_1.join)(__dirname, '../../../.env'), '.env'],
                 load: [database_config_1.databaseConfig],
                 validate: env_validation_1.validateEnv
             }),
@@ -49,7 +53,10 @@ exports.AppModule = AppModule = __decorate([
             sessions_module_1.SessionsModule,
             building_passport_module_1.BuildingPassportModule,
             media_module_1.MediaModule,
-            ingest_module_1.IngestModule
+            ingest_module_1.IngestModule,
+            dataset_module_1.DatasetModule,
+            documents_module_1.DocumentsModule,
+            drafting_module_1.DraftingModule
         ],
         providers: [mock_auth_middleware_1.MockAuthMiddleware]
     })

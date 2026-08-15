@@ -5,7 +5,7 @@ import { PromptRegistry } from '../../src/common/llm/prompt.registry'
 import type { ExtractionResultEntity } from '../../src/modules/ingest/entities/extraction-result.entity'
 import type { IngestJobEntity } from '../../src/modules/ingest/entities/ingest-job.entity'
 import { IngestJobRunner } from '../../src/modules/ingest/ingest-job.runner'
-import { buildJobId } from '../../src/modules/ingest/ingest.constants'
+import { buildJobId, promptVersionForStage } from '../../src/modules/ingest/ingest.constants'
 import { ClassifyProcessor } from '../../src/modules/ingest/processors/classify.processor'
 import { ExtractProcessor } from '../../src/modules/ingest/processors/extract.processor'
 import type { StageJobData } from '../../src/modules/ingest/queue.options'
@@ -93,7 +93,8 @@ function harness(assets = repositoryStub<MediaAssetEntity>([asset()])) {
     runner: new IngestJobRunner(jobs as never),
     storage: { getBuffer: jest.fn(async () => Buffer.from('image-bytes')) },
     prompts: new PromptRegistry(),
-    queue: { add: jest.fn(async () => undefined) }
+    queue: { add: jest.fn(async () => undefined) },
+    passportQueue: { add: jest.fn(async () => undefined) }
   }
 }
 
@@ -109,7 +110,8 @@ describe('Ingest pipeline processors', () => {
       h.storage as never,
       llm as never,
       h.prompts,
-      h.queue as never
+      h.queue as never,
+      h.passportQueue as never
     )
 
     await processor.process(bullJob())
@@ -124,7 +126,7 @@ describe('Ingest pipeline processors', () => {
       payload: classification,
       confidence: null,
       schemaVersion: '1.0.0',
-      promptVersion: '1.0.0',
+      promptVersion: promptVersionForStage('classify'),
       reviewStatus: 'pending_review'
     })
 
@@ -134,7 +136,7 @@ describe('Ingest pipeline processors', () => {
       status: 'completed',
       attempts: 1,
       pipelineVersion: '1.0.0',
-      promptVersion: '1.0.0',
+      promptVersion: promptVersionForStage('classify'),
       llmLogS3Key: 'llm-logs/2026-08-14/classify/log.json'
     })
 
@@ -150,7 +152,9 @@ describe('Ingest pipeline processors', () => {
     expect(JSON.stringify(parts[0])).toContain('facade_walls')
 
     expect(h.queue.add).toHaveBeenCalledTimes(1)
-    expect((h.queue.add as jest.Mock).mock.calls[0][2].jobId).toBe(buildJobId(assetId, 'extract', '1.0.0'))
+    expect((h.queue.add as jest.Mock).mock.calls[0][2].jobId).toBe(
+      buildJobId(assetId, 'extract', promptVersionForStage('extract'))
+    )
   })
 
   test('classify does not queue extraction for a non-defect image', async () => {
@@ -164,13 +168,39 @@ describe('Ingest pipeline processors', () => {
       h.storage as never,
       llm as never,
       h.prompts,
-      h.queue as never
+      h.queue as never,
+      h.passportQueue as never
     )
 
     await processor.process(bullJob())
 
     expect(h.assets.rows[0].semanticType).toBe('general_view')
     expect(h.queue.add).not.toHaveBeenCalled()
+  })
+
+  test('classify routes a passport page to the passport stage instead of the defect extraction', async () => {
+    const h = harness()
+    const llm = llmStub(JSON.stringify({ ...classification, type: 'passport_doc_page', element_key: null }))
+
+    const processor = new ClassifyProcessor(
+      h.runner,
+      h.assets as never,
+      h.extractions as never,
+      h.storage as never,
+      llm as never,
+      h.prompts,
+      h.queue as never,
+      h.passportQueue as never
+    )
+
+    await processor.process(bullJob())
+
+    expect(h.assets.rows[0].semanticType).toBe('passport_doc_page')
+    expect(h.queue.add).not.toHaveBeenCalled()
+    expect(h.passportQueue.add).toHaveBeenCalledTimes(1)
+    expect((h.passportQueue.add as jest.Mock).mock.calls[0][2].jobId).toBe(
+      buildJobId(assetId, 'passport', promptVersionForStage('passport'))
+    )
   })
 
   test('extract stores defects with the lowest confidence of the findings', async () => {
@@ -192,7 +222,7 @@ describe('Ingest pipeline processors', () => {
       type: 'defect_extraction',
       payload: defects,
       confidence: 0.6,
-      promptVersion: '1.0.0',
+      promptVersion: promptVersionForStage('extract'),
       reviewStatus: 'pending_review'
     })
     expect(h.jobs.rows[0].status).toBe('completed')
@@ -230,7 +260,8 @@ describe('Ingest pipeline processors', () => {
       h.storage as never,
       llm as never,
       h.prompts,
-      h.queue as never
+      h.queue as never,
+      h.passportQueue as never
     )
 
     await expect(processor.process(bullJob())).rejects.toBeInstanceOf(UnrecoverableError)
@@ -261,7 +292,8 @@ describe('Ingest pipeline processors', () => {
       h.storage as never,
       llm as never,
       h.prompts,
-      h.queue as never
+      h.queue as never,
+      h.passportQueue as never
     )
 
     await expect(processor.process(bullJob())).rejects.toBeInstanceOf(UnrecoverableError)
@@ -285,7 +317,8 @@ describe('Ingest pipeline processors', () => {
       h.storage as never,
       llm as never,
       h.prompts,
-      h.queue as never
+      h.queue as never,
+      h.passportQueue as never
     )
 
     await expect(processor.process(bullJob(0))).rejects.toThrow('MinIO unavailable')

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from docx import Document
@@ -21,6 +22,11 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 from docx.shared import Mm, Pt, Twips
+
+# Детерминированная упаковка zip общая с рендером — модуль лежит в app.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.packaging import freeze_zip_file  # noqa: E402
 
 TEMPLATE_VERSION = "0.1"
 
@@ -1564,26 +1570,6 @@ def build_scan_appendices(doc) -> None:
 # сборка
 # --------------------------------------------------------------------------
 
-# python-docx проставляет в zip время сохранения, из-за чего две сборки
-# одинакового содержимого дают разные байты. Метка фиксируется, и пересборка
-# шаблона воспроизводима побайтово.
-ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
-
-
-def freeze_zip_timestamps(path: Path) -> None:
-    import zipfile
-
-    with zipfile.ZipFile(path) as source:
-        items = [(info, source.read(info.filename)) for info in source.infolist()]
-
-    with zipfile.ZipFile(path, "w") as target:
-        for info, data in items:
-            frozen = zipfile.ZipInfo(info.filename, ZIP_TIMESTAMP)
-            frozen.compress_type = info.compress_type
-            frozen.external_attr = info.external_attr
-            target.writestr(frozen, data)
-
-
 def build(out_path: Path) -> Path:
     doc = Document()
     for p in list(doc.paragraphs):
@@ -1680,7 +1666,9 @@ def build(out_path: Path) -> Path:
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out_path))
-    freeze_zip_timestamps(out_path)
+    # python-docx проставляет в zip время сохранения — пересборка шаблона
+    # должна оставаться побайтово воспроизводимой.
+    freeze_zip_file(out_path)
     return out_path
 
 

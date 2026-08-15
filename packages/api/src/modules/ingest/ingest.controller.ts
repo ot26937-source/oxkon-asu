@@ -1,8 +1,13 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common'
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 
+import { UserId } from '../../common/user-id.decorator'
+import { CriticService } from './critic.service'
+import { CriticReportDto } from './dto/critic-report.dto'
 import { IngestSummaryDto } from './dto/ingest-summary.dto'
 import { ListExtractionsQueryDto } from './dto/list-extractions-query.dto'
+import { ReviewExtractionDto } from './dto/review-extraction.dto'
+import { RunCriticDto } from './dto/run-critic.dto'
 import { StartIngestDto } from './dto/start-ingest.dto'
 import { ExtractionResultEntity } from './entities/extraction-result.entity'
 import { IngestJobEntity } from './entities/ingest-job.entity'
@@ -61,5 +66,43 @@ export class ObjectExtractionsController {
     @Query() query: ListExtractionsQueryDto
   ): Promise<ExtractionResultEntity[]> {
     return this.ingestService.listExtractions(buildingId, query)
+  }
+}
+
+@ApiTags('ingest')
+@Controller('objects/:buildingId/dataset/critic')
+export class DatasetCriticController {
+  constructor(private readonly criticService: CriticService) {}
+
+  @Post()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Run the dataset self-check and attach its findings to the source extractions' })
+  @ApiResponse({ status: 200, type: CriticReportDto })
+  @ApiResponse({ status: 404, description: 'Dataset version not found' })
+  async run(
+    @Param('buildingId', new ParseUUIDPipe({ version: '7' })) buildingId: string,
+    @Body() dto: RunCriticDto
+  ): Promise<CriticReportDto> {
+    return this.criticService.run(buildingId, dto.version)
+  }
+}
+
+@ApiTags('ingest')
+@Controller('extractions')
+export class ExtractionsController {
+  constructor(private readonly ingestService: IngestService) {}
+
+  @Post(':id/review')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Engineer review of an extraction result: accept, edit or reject' })
+  @ApiResponse({ status: 200, type: ExtractionResultEntity })
+  @ApiResponse({ status: 404, description: 'Extraction result not found' })
+  @ApiResponse({ status: 422, description: 'Замечание severity=error нельзя принять действием accept' })
+  async review(
+    @Param('id', new ParseUUIDPipe({ version: '7' })) id: string,
+    @Body() dto: ReviewExtractionDto,
+    @UserId() userId: string | null
+  ): Promise<ExtractionResultEntity> {
+    return this.ingestService.review(id, dto, userId)
   }
 }

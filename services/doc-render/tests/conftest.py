@@ -68,6 +68,68 @@ def client(storage: FakeStorage) -> TestClient:
     app.dependency_overrides.clear()
 
 
+def build_text_pdf(lines: list[str]) -> bytes:
+    """Минимальный PDF с текстовым слоем: по строке на страницу, A4, Helvetica.
+
+    Строки — только latin-1: у стандартного Helvetica кириллицы нет, а подмешивать
+    сюда встроенный шрифт ради теста плотности текстового слоя незачем.
+    """
+    pages = [3 + 2 * index for index in range(len(lines))]
+    font = 3 + 2 * len(lines)
+    kids = " ".join(f"{number} 0 R" for number in pages)
+    objects = [
+        (1, "<< /Type /Catalog /Pages 2 0 R >>"),
+        (2, f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>"),
+        (font, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
+    ]
+
+    for number, line in zip(pages, lines):
+        content = f"BT /F1 12 Tf 40 800 Td ({line}) Tj ET"
+        objects.append(
+            (
+                number,
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+                f"/Resources << /Font << /F1 {font} 0 R >> >> /Contents {number + 1} 0 R >>",
+            )
+        )
+        objects.append((number + 1, f"<< /Length {len(content)} >>\nstream\n{content}\nendstream"))
+
+    body = bytearray(b"%PDF-1.4\n")
+    offsets: dict[int, int] = {}
+
+    for number, source in sorted(objects):
+        offsets[number] = len(body)
+        body += f"{number} 0 obj\n{source}\nendobj\n".encode("latin-1")
+
+    xref_at = len(body)
+    size = max(offsets) + 1
+    body += f"xref\n0 {size}\n0000000000 65535 f \n".encode()
+
+    for number in range(1, size):
+        body += f"{offsets[number]:010d} 00000 n \n".encode()
+
+    body += f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{xref_at}\n%%EOF\n".encode()
+
+    return bytes(body)
+
+
+def build_scan_pdf(pages: int = 2) -> bytes:
+    """PDF-скан: по одной картинке на страницу и ни одного символа текста."""
+    from PIL import Image, ImageDraw
+
+    images = []
+
+    for index in range(pages):
+        image = Image.new("RGB", (600, 850), "white")
+        ImageDraw.Draw(image).line((40, 60 + 20 * index, 560, 300), fill="black", width=3)
+        images.append(image)
+
+    buffer = io.BytesIO()
+    images[0].save(buffer, format="PDF", save_all=True, append_images=images[1:], resolution=150.0)
+
+    return buffer.getvalue()
+
+
 def local_image_loader(dataset: dict, base: Path):
     """Картинки golden-набора с диска: фотоматериалы и сканы приложений по path."""
     by_id = {photo["id"]: base / photo["path"] for photo in dataset["photos"]}

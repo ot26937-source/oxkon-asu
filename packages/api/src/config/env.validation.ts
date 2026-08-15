@@ -75,6 +75,11 @@ export class EnvironmentVariables {
   @Max(65535)
   REDIS_PORT: number = 6379
 
+  /** doc-render — единственный источник правды о схеме датасета (POST /validate). */
+  @IsOptional()
+  @IsString()
+  DOC_RENDER_URL: string = 'http://127.0.0.1:8080'
+
   @IsOptional()
   @IsString()
   LLM_BASE_URL: string = 'http://127.0.0.1:8000/v1'

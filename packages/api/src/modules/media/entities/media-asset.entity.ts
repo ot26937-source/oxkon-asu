@@ -6,7 +6,15 @@ import { Column, Entity, Index } from 'typeorm'
 import { BaseUuidV7Entity } from '../../building-passport/entities/base-uuid-v7.entity'
 import { numericTransformer } from '../../building-passport/entities/numeric.transformer'
 
-export const MEDIA_KINDS = ['unknown', 'photo', 'passport_page', 'video', 'video_frame', 'document'] as const
+export const MEDIA_KINDS = [
+  'unknown',
+  'photo',
+  'passport_page',
+  'video',
+  'video_frame',
+  'document',
+  'pdf_page'
+] as const
 
 export type MediaKind = (typeof MEDIA_KINDS)[number]
 
@@ -111,7 +119,7 @@ export class MediaAssetEntity extends BaseUuidV7Entity {
   @Column({ type: 'jsonb', nullable: true })
   exif!: Record<string, unknown> | null
 
-  @ApiProperty({ required: false, format: 'uuid', description: 'Родительский ассет (видео) для кадров' })
+  @ApiProperty({ required: false, format: 'uuid', description: 'Родительский ассет (видео, pdf) для кадров и страниц' })
   @IsOptional()
   @IsString()
   @Column({ type: 'uuid', nullable: true })
@@ -123,6 +131,13 @@ export class MediaAssetEntity extends BaseUuidV7Entity {
   @Min(0)
   @Column({ type: 'int', nullable: true })
   timecodeMs!: number | null
+
+  @ApiProperty({ required: false, example: 7, description: 'Номер страницы внутри исходного pdf, с 1' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Column({ type: 'int', nullable: true })
+  pageNumber!: number | null
 
   @ApiProperty({ enum: MEDIA_STATUSES, example: 'processed' })
   @IsIn(MEDIA_STATUSES)

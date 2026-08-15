@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
+import { config as loadEnv } from 'dotenv'
 import sharp from 'sharp'
 
 import { LlmClient } from '../common/llm/llm.client'
@@ -14,15 +15,19 @@ import { PromptRegistry } from '../common/llm/prompt.registry'
 import { ELEMENT_KEYS, STAGE_PROMPT } from '../modules/ingest/ingest.constants'
 import { validateMediaClassification, validateOutput } from '../modules/ingest/schemas/llm-output.schemas'
 
+const ENV_FILES = [join(__dirname, '../../../../.env.local'), join(__dirname, '../../../../.env'), '.env']
+
+// Переменные нужны до создания контекста — проверка наличия идёт раньше ConfigModule.
+for (const path of ENV_FILES) {
+  loadEnv({ path })
+}
+
 /**
- * Живая проверка связки с локальным vLLM: один реальный мультимодальный вызов.
+ * Живая проверка связки с сервером LLM: один реальный мультимодальный вызов.
  *   pnpm llm:smoke [путь-к-картинке]
  */
 @Module({
-  imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: [join(__dirname, '../../../../.env'), '.env'] }),
-    LlmModule
-  ]
+  imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: ENV_FILES }), LlmModule]
 })
 class LlmSmokeModule {}
 
@@ -47,8 +52,8 @@ async function main() {
     console.error(
       [
         `Не заданы переменные окружения: ${missing.join(', ')}.`,
-        'Задайте их в .env или в командной строке, например:',
-        '  LLM_BASE_URL=http://127.0.0.1:8000/v1 LLM_MODEL=Qwen3.6-36b-a3b pnpm llm:smoke ./photo.jpg'
+        'Задайте их в .env.local (секреты) или в командной строке, например:',
+        '  LLM_BASE_URL=http://127.0.0.1:8000/v1 LLM_MODEL=Qwen3.6-35B-A3B-GGUF pnpm llm:smoke ./photo.jpg'
       ].join('\n')
     )
     process.exit(1)
