@@ -186,8 +186,19 @@ describe('Media e2e', () => {
     expect(detailRes.body.rawUrl).toBe(`https://minio.local/${uploadRes.body.asset.s3KeyRaw}?signed=1`)
     expect(detailRes.body.previewUrl).toBe(`https://minio.local/${uploadRes.body.asset.s3KeyPreview}?signed=1`)
 
-    // 4 картинки × (raw + preview + work) + txt + mp4
-    expect(putKeys).toHaveLength(14)
+    // Имя файла приезжает из заголовка (latin1), folderPath — из поля формы (уже UTF-8):
+    // склеивать их можно только после разбора имени.
+    const cyrillicUploadRes = await request(httpServer)
+      .post(`/api/v1/objects/${buildingId}/assets`)
+      .field('folderPath', 'Объект/Документы')
+      .attach('file', await jpeg(4, 5, 6), { filename: 'Менделеева 61.jpg', contentType: 'image/jpeg' })
+      .expect(201)
+
+    expect(cyrillicUploadRes.body.asset.folderPath).toBe('Объект/Документы')
+    expect(cyrillicUploadRes.body.asset.originalName).toBe('Менделеева 61.jpg')
+
+    // 5 картинок × (raw + preview + work) + txt + mp4
+    expect(putKeys).toHaveLength(17)
 
     await app.close()
   })

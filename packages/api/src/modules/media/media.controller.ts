@@ -37,9 +37,14 @@ const uploadOptions: MulterOptions = {
   preservePath: true
 }
 
+/**
+ * relativePath приходит уже разобранным: разбирать нужно только имя из заголовка файла (busboy
+ * читает его как latin1), а поля формы приезжают в UTF-8. Склейка разобранного имени с полем даёт
+ * строку с кодовыми точками выше 0xFF, на которой decodeMultipartName сдаётся и имя остаётся мусором.
+ */
 const toRegisterInput = (file: Express.Multer.File, relativePath: string): RegisterFileInput => ({
   filePath: file.path,
-  relativePath: decodeMultipartName(relativePath),
+  relativePath,
   mime: file.mimetype
 })
 
@@ -73,7 +78,8 @@ export class ObjectAssetsController {
       throw new BadRequestException('File is required')
     }
 
-    const relativePath = dto.folderPath ? `${dto.folderPath}/${file.originalname}` : file.originalname
+    const originalName = decodeMultipartName(file.originalname)
+    const relativePath = dto.folderPath ? `${dto.folderPath}/${originalName}` : originalName
 
     return this.mediaService.register(buildingId, { ...toRegisterInput(file, relativePath), kind: dto.kind })
   }
@@ -103,7 +109,7 @@ export class ObjectAssetsController {
 
     return this.mediaService.import(
       buildingId,
-      files.map((file, index) => toRegisterInput(file, dto.paths?.[index] ?? file.originalname))
+      files.map((file, index) => toRegisterInput(file, dto.paths?.[index] ?? decodeMultipartName(file.originalname)))
     )
   }
 
