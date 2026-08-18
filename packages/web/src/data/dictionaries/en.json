@@ -100,6 +100,8 @@
     "menuLevels": "Menu Levels",
     "menuLevel2": "Menu Level 2",
     "menuLevel3": "Menu Level 3",
-    "disabledMenu": "Disabled Menu"
+    "disabledMenu": "Disabled Menu",
+    "docGeneration": "Document Generation",
+    "tzk": "TZK"
   }
 }

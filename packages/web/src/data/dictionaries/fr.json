@@ -100,6 +100,8 @@
     "menuLevels": "Niveaux de menus",
     "menuLevel2": "Niveau menu 2",
     "menuLevel3": "Niveau menu 3",
-    "disabledMenu": "Menu désactivé"
+    "disabledMenu": "Menu désactivé",
+    "docGeneration": "Génération de documents",
+    "tzk": "TZK"
   }
 }

@@ -110,6 +110,10 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         // ** Add custom params to user in session which are added in `jwt()` callback via `token` parameter
         session.user.name = token.name
+
+        // Идентификатор пользователя бэкенда (NextAuth кладёт его в token.sub при авторизации):
+        // по нему решения инженера подписываются в журнале приёмки.
+        session.user.id = token.sub as string
       }
 
       return session

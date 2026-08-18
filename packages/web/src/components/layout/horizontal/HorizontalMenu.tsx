@@ -90,6 +90,11 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
           menuSectionStyles: verticalMenuSectionStyles(verticalNavOptions, theme)
         }}
       >
+        <SubMenu label={dictionary['navigation'].docGeneration} icon={<i className='tabler-file-text' />}>
+          <MenuItem href={`/${locale}/doc-generation/tzk`} icon={<i className='tabler-building' />}>
+            {dictionary['navigation'].tzk}
+          </MenuItem>
+        </SubMenu>
         <SubMenu label={dictionary['navigation'].dashboards} icon={<i className='tabler-smart-home' />}>
           <MenuItem href={`/${locale}/dashboards/crm`} icon={<i className='tabler-chart-pie-2' />}>
             {dictionary['navigation'].crm}
