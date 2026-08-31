@@ -19,6 +19,7 @@ const documents_module_1 = require("./modules/documents/documents.module");
 const drafting_module_1 = require("./modules/drafting/drafting.module");
 const ingest_module_1 = require("./modules/ingest/ingest.module");
 const media_module_1 = require("./modules/media/media.module");
+const organizations_module_1 = require("./modules/organizations/organizations.module");
 const authz_module_1 = require("./modules/authz/authz.module");
 const permissions_module_1 = require("./modules/permissions/permissions.module");
 const roles_module_1 = require("./modules/roles/roles.module");
@@ -53,6 +54,7 @@ exports.AppModule = AppModule = __decorate([
             sessions_module_1.SessionsModule,
             building_passport_module_1.BuildingPassportModule,
             media_module_1.MediaModule,
+            organizations_module_1.OrganizationsModule,
             ingest_module_1.IngestModule,
             dataset_module_1.DatasetModule,
             documents_module_1.DocumentsModule,

@@ -1,34 +1,32 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# OxKon ASU
 
-## Getting Started
+Система ведения паспорта объекта: загрузка медиаданных (фото, видео, PDF-сканы), LLM-извлечение структурированных данных (дефекты, страницы паспорта, текст документов), сборка датасета объекта и рендер итогового документа (ТЗК).
 
-First, run the development server:
+## Состав
+
+| Каталог | Что это |
+|---|---|
+| `packages/web` | Next.js фронтенд (шаблон Vuexy MUI, i18n) |
+| `packages/api` | NestJS: HTTP API + воркер очередей (TypeORM, BullMQ) |
+| `services/doc-render` | Python-сервис рендера документов (FastAPI, docxtpl) |
+| `prompts/` | LLM-промпты по версиям: `{name}/{version}.md` |
+
+Инфраструктура (PostgreSQL, Redis, MinIO, doc-render) — в `docker-compose.yml`.
+
+## Быстрый старт
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+docker compose up -d          # postgres, redis, minio, doc-render
+cp .env.example .env          # заполнить; LLM_API_KEY — в .env.local
+pnpm install
+pnpm -C packages/api migration:run
+pnpm api:dev                  # API :4000, Swagger /api/v1/docs
+pnpm dev                      # фронтенд :3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Подробности — в [docs/development.md](docs/development.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Документация
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- [docs/development.md](docs/development.md) — руководство по разработке: окружение, запуск, конвейер ingest, промпты, doc-render, тесты
+- [docs/media-module.md](docs/media-module.md) — модуль media (ассеты объекта)

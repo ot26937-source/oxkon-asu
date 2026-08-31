@@ -31,7 +31,9 @@ export abstract class BaseService<T extends BaseUuidV7Entity> {
   async update(id: string, dto: DeepPartial<T>): Promise<T> {
     const entity = await this.findOne(id)
 
-    Object.assign(entity, dto)
+    // DTO от plainToClass несёт все декорированные поля как own-свойства; отсутствующие в запросе
+    // приходят undefined и затирают уже сохранённые значения при Object.assign.
+    Object.assign(entity, Object.fromEntries(Object.entries(dto).filter(([, value]) => value !== undefined)))
 
     return this.repository.save(entity)
   }

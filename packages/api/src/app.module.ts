@@ -13,6 +13,7 @@ import { DocumentsModule } from './modules/documents/documents.module'
 import { DraftingModule } from './modules/drafting/drafting.module'
 import { IngestModule } from './modules/ingest/ingest.module'
 import { MediaModule } from './modules/media/media.module'
+import { OrganizationsModule } from './modules/organizations/organizations.module'
 import { AuthzModule } from './modules/authz/authz.module'
 import { PermissionsModule } from './modules/permissions/permissions.module'
 import { RolesModule } from './modules/roles/roles.module'
@@ -41,6 +42,7 @@ import { UsersModule } from './modules/users/users.module'
     SessionsModule,
     BuildingPassportModule,
     MediaModule,
+    OrganizationsModule,
     IngestModule,
     DatasetModule,
     DocumentsModule,
